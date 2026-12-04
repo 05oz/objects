@@ -6,8 +6,69 @@ Nothing here is decorative and nothing here is designed. Every piece is an objec
 proved exists, drawn on the structure it already has — the layout computed from the object, not
 chosen for it. If a picture looks striking, that is a property of the object, not of the drawing.
 
+The pieces from Parts R, P and O also contain choices (colours, cameras, spacing); `src/README.md` lists what was
+computed and what was chosen.
+
 The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify); the program is
 [halfounce.io](https://halfounce.io).
+
+---
+
+## Nothing below zero
+
+![floor](pieces/floor.png)
+
+Every energy level of a cluster operator K built from the 16-spin certificate of Part R (`cert_b33m.json`), 65,536
+levels in 12,870 spin multiplets, followed as J′/J runs from 0 to past 1217/2000 and drawn in nine sheets, one for
+each total spin; the still shows the sheets from the front, on top of one another. At the wall, J′/J = 1217/2000, K
+is the operator that the certificate's two exact checkers prove has no level below zero. Left of the wall none is
+below zero either, because K is affine in J′/J and every dimer weight is positive (the script checks the weights in
+exact arithmetic); how K runs away from the wall is a choice of this drawing, not of the note. Right of the wall
+some levels are below zero, and the certificate proves nothing there. The levels are computed in floating point; the
+proof is the certificate.
+Labels: [`pieces/floor.svg`](pieces/floor.svg), which draws them over the still when opened from a local copy · film:
+[`pieces/floor.mp4`](pieces/floor.mp4) · in a browser from a local copy (loads three.js from cdn.jsdelivr.net):
+[`pieces/floor.html`](pieces/floor.html)
+
+Source: [`src/floor.py`](src/floor.py)
+
+`doi:10.5281/zenodo.24807564`
+
+---
+
+## One codeword at eight sizes
+
+![tower](pieces/tower.png)
+
+The weight-13 codeword W13 of C(E[6],384) from Part P and its reductions modulo x^q + 1 for q = 192, 96, 48, 24,
+12, 6 and 3, stacked on one cone and seen down its axis. Each reduction is a codeword of C(E[6],q); the weight
+stays 13 down to q = 6 and is 9 at q = 3. The script computes and checks the reductions; they are not part of the
+release.
+In a browser from a local copy (loads three.js from cdn.jsdelivr.net): [`pieces/tower.html`](pieces/tower.html), a
+slow dive from size 384 toward size 3 and back; the keys 1 to 8 go to each size.
+
+Source: [`src/tower.py`](src/tower.py) · [`pieces/tower.svg`](pieces/tower.svg)
+
+`doi:10.5281/zenodo.24737984`
+
+---
+
+## Every chain stops at five
+
+![k36_s3](pieces/k36_s3.png)
+
+The 72 vertices and 1,800 arcs of G72 = Cay(ℤ₂₄ × ℤ₃, S) from Part O, placed on the 3-sphere by two characters
+of the group, the arcs drawn as arcs of great circles and seen by stereographic projection; in the film the sphere
+turns once in a coordinate plane of four-dimensional space. An arc is brighter the more transitive tournaments on
+five vertices contain it. The script counts 39,744 of those; that there is none on six vertices is what Part O's
+checkers verify.
+Viewed along the axis of its three-fold symmetry: [`pieces/k36_s3_axis.png`](pieces/k36_s3_axis.png) · film:
+[`pieces/k36_s3.mp4`](pieces/k36_s3.mp4) · in a browser from a local copy (loads three.js from cdn.jsdelivr.net):
+[`pieces/k36_s3.html`](pieces/k36_s3.html)
+
+Source: [`src/k36_s3.py`](src/k36_s3.py)
+
+`doi:10.5281/zenodo.24550669`
 
 ---
 
@@ -191,8 +252,11 @@ Source: [`pieces/circulant_k63.svg`](pieces/circulant_k63.svg)
 ## Licence
 
 Images: CC BY 4.0, full text in [`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt) — use them,
-credit *Half Ounce Research* and the DOI recorded with the piece.
+credit *Half Ounce Research* and the DOI recorded with the piece. The films and the `.html` pages in `pieces/` are
+under the same licence.
 Source code in `src/`: Apache-2.0, full text in
-[`LICENSE-Apache-2.0.txt`](LICENSE-Apache-2.0.txt).
+[`LICENSE-Apache-2.0.txt`](LICENSE-Apache-2.0.txt). The JavaScript inside the `.html` pages is also under
+Apache-2.0, like the scripts in `src/` that write it. The pages load three.js (MIT) from cdn.jsdelivr.net; it is
+not part of this repository.
 
 The objects themselves belong to nobody.

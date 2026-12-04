@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One codeword at eight sizes</title>
+<style>
+html, body { margin: 0; height: 100%; background: #080b11; overflow: hidden; }
+canvas { display: block; }
+#hud, #msg { position: fixed; left: 18px; font: 12px/1.55 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+#hud { bottom: 14px; color: #6c7a91; pointer-events: none; }
+#hud b { color: #f3ecdd; font-weight: normal; }
+#msg { top: 14px; color: #f3ecdd; max-width: 70ch; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="msg"></div>
+<div id="hud"></div>
+<script>
+window.addEventListener('error', function (ev) {
+  var m = document.getElementById('msg');
+  if (m && !m.textContent) m.textContent = 'tower.html stopped: ' + (ev.message || ev.type);
+});
+window.addEventListener('unhandledrejection', function (ev) {
+  var m = document.getElementById('msg');
+  if (m && !m.textContent) m.textContent = 'tower.html stopped: ' + ev.reason;
+});
+</script>
+<script type="module">
+const DATA = {"word":"W13","code":"C(E[6],384)","doi":"10.5281/zenodo.24737984","q":[384,192,96,48,24,12,6,3],"H":1.5,"rb":[null,0.56,0.5727536231884058,0.5855072463768116,0.5982608695652174,0.6110144927536232,0.623768115942029,0.6365217391304349,0.6492753623188406,0.6620289855072464,0.6747826086956522,0.687536231884058,0.7002898550724638,0.7130434782608696,0.7257971014492755,0.7385507246376812,0.751304347826087,0.7640579710144928,0.7768115942028986,0.7895652173913044,0.8023188405797101,0.8150724637681159,0.8278260869565217,0.8405797101449275,0.8533333333333333,0.8660869565217391,0.8788405797101448,0.8915942028985507,0.9043478260869565],"rc":[null,0.936231884057971,0.9489855072463769,0.9617391304347827,0.9744927536231884,0.9872463768115942,1.0],"nblocks":28,"layers":6,"punctured":2,"turnSeg":96,"foldSeg":44,"colours":{"bg":"#080b11","grid":"#2f3948","orbit":"#6c7a91","bit":"#f3ecdd","rows":[null,"#6edef4","#6e9bf4","#846ef4","#c76ef4","#f46ede","#f46e9b"]},"size":{"dot":0.006,"edge":0.002,"strand":0.0013,"bit":0.0064,"check":0.0056},"opacity":{"lace":0.14,"fabric":0.06},"bloom":{"strength":0.7,"radius":0.6,"threshold":0.25},"view":{"out":1.9,"up":1.5,"look":0.78,"tauMin":-0.1,"tauMax":6.5,"period":150.0,"turn":0.07},"step":0.25,"levels":[{"q":384,"weight":13,"bits":[[6,0],[7,196],[9,197],[11,124],[13,164],[23,122],[24,123],[25,123],[26,123],[26,253],[26,256],[28,279],[28,330]],"gone":[],"edges":[[1,6,0,181],[1,7,196,216],[1,11,124,288],[1,13,164,17],[1,23,122,1],[1,24,123,0],[2,6,0,144],[2,9,197,331],[2,13,164,342],[2,23,122,0],[2,24,123,0],[2,25,123,0],[3,6,0,256],[3,7,196,161],[3,9,197,160],[3,11,124,129],[3,25,123,0],[3,26,123,0],[3,26,253,0],[3,26,256,0],[4,7,196,199],[4,9,197,56],[4,11,124,132],[4,13,164,231],[4,23,122,1],[4,26,123,0],[4,26,253,0],[4,26,256,0],[6,13,164,166],[6,23,122,157],[6,28,279,0],[6,28,330,0]],"checks":[[1,28,2],[1,123,2],[1,181,2],[2,122,2],[2,123,2],[2,144,2],[3,123,2],[3,253,2],[3,256,2],[3,357,2],[4,11,2],[4,123,2],[4,253,2],[4,256,2],[6,279,2],[6,330,2]]},{"q":192,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,124],[13,164],[23,122],[24,123],[25,123],[26,61],[26,64],[26,123],[28,87],[28,138]],"gone":[],"edges":[[1,6,0,181],[1,7,4,24],[1,11,124,96],[1,13,164,17],[1,23,122,1],[1,24,123,0],[2,6,0,144],[2,9,5,139],[2,13,164,150],[2,23,122,0],[2,24,123,0],[2,25,123,0],[3,6,0,64],[3,7,4,161],[3,9,5,160],[3,11,124,129],[3,25,123,0],[3,26,61,0],[3,26,64,0],[3,26,123,0],[4,7,4,7],[4,9,5,56],[4,11,124,132],[4,13,164,39],[4,23,122,1],[4,26,61,0],[4,26,64,0],[4,26,123,0],[6,13,164,166],[6,23,122,157],[6,28,87,0],[6,28,138,0]],"checks":[[1,28,2],[1,123,2],[1,181,2],[2,122,2],[2,123,2],[2,144,2],[3,61,2],[3,64,2],[3,123,2],[3,165,2],[4,11,2],[4,61,2],[4,64,2],[4,123,2],[6,87,2],[6,138,2]]},{"q":96,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,28],[13,68],[23,26],[24,27],[25,27],[26,27],[26,61],[26,64],[28,42],[28,87]],"gone":[],"edges":[[1,6,0,85],[1,7,4,24],[1,11,28,0],[1,13,68,17],[1,23,26,1],[1,24,27,0],[2,6,0,48],[2,9,5,43],[2,13,68,54],[2,23,26,0],[2,24,27,0],[2,25,27,0],[3,6,0,64],[3,7,4,65],[3,9,5,64],[3,11,28,33],[3,25,27,0],[3,26,27,0],[3,26,61,0],[3,26,64,0],[4,7,4,7],[4,9,5,56],[4,11,28,36],[4,13,68,39],[4,23,26,1],[4,26,27,0],[4,26,61,0],[4,26,64,0],[6,13,68,70],[6,23,26,61],[6,28,42,0],[6,28,87,0]],"checks":[[1,27,2],[1,28,2],[1,85,2],[2,26,2],[2,27,2],[2,48,2],[3,27,2],[3,61,2],[3,64,2],[3,69,2],[4,11,2],[4,27,2],[4,61,2],[4,64,2],[6,42,2],[6,87,2]]},{"q":48,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,28],[13,20],[23,26],[24,27],[25,27],[26,13],[26,16],[26,27],[28,39],[28,42]],"gone":[],"edges":[[1,6,0,37],[1,7,4,24],[1,11,28,0],[1,13,20,17],[1,23,26,1],[1,24,27,0],[2,6,0,0],[2,9,5,43],[2,13,20,6],[2,23,26,0],[2,24,27,0],[2,25,27,0],[3,6,0,16],[3,7,4,17],[3,9,5,16],[3,11,28,33],[3,25,27,0],[3,26,13,0],[3,26,16,0],[3,26,27,0],[4,7,4,7],[4,9,5,8],[4,11,28,36],[4,13,20,39],[4,23,26,1],[4,26,13,0],[4,26,16,0],[4,26,27,0],[6,13,20,22],[6,23,26,13],[6,28,39,0],[6,28,42,0]],"checks":[[1,27,2],[1,28,2],[1,37,2],[2,0,2],[2,26,2],[2,27,2],[3,13,2],[3,16,2],[3,21,2],[3,27,2],[4,11,2],[4,13,2],[4,16,2],[4,27,2],[6,39,2],[6,42,2]]},{"q":24,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,4],[13,20],[23,2],[24,3],[25,3],[26,3],[26,13],[26,16],[28,15],[28,18]],"gone":[],"edges":[[1,6,0,13],[1,7,4,0],[1,11,4,0],[1,13,20,17],[1,23,2,1],[1,24,3,0],[2,6,0,0],[2,9,5,19],[2,13,20,6],[2,23,2,0],[2,24,3,0],[2,25,3,0],[3,6,0,16],[3,7,4,17],[3,9,5,16],[3,11,4,9],[3,25,3,0],[3,26,3,0],[3,26,13,0],[3,26,16,0],[4,7,4,7],[4,9,5,8],[4,11,4,12],[4,13,20,15],[4,23,2,1],[4,26,3,0],[4,26,13,0],[4,26,16,0],[6,13,20,22],[6,23,2,13],[6,28,15,0],[6,28,18,0]],"checks":[[1,3,2],[1,4,2],[1,13,2],[2,0,2],[2,2,2],[2,3,2],[3,3,2],[3,13,2],[3,16,2],[3,21,2],[4,3,2],[4,11,2],[4,13,2],[4,16,2],[6,15,2],[6,18,2]]},{"q":12,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,4],[13,8],[23,2],[24,3],[25,3],[26,1],[26,3],[26,4],[28,3],[28,6]],"gone":[],"edges":[[1,6,0,1],[1,7,4,0],[1,11,4,0],[1,13,8,5],[1,23,2,1],[1,24,3,0],[2,6,0,0],[2,9,5,7],[2,13,8,6],[2,23,2,0],[2,24,3,0],[2,25,3,0],[3,6,0,4],[3,7,4,5],[3,9,5,4],[3,11,4,9],[3,25,3,0],[3,26,1,0],[3,26,3,0],[3,26,4,0],[4,7,4,7],[4,9,5,8],[4,11,4,0],[4,13,8,3],[4,23,2,1],[4,26,1,0],[4,26,3,0],[4,26,4,0],[6,13,8,10],[6,23,2,1],[6,28,3,0],[6,28,6,0]],"checks":[[1,1,2],[1,3,2],[1,4,2],[2,0,2],[2,2,2],[2,3,2],[3,1,2],[3,3,2],[3,4,2],[3,9,2],[4,1,2],[4,3,2],[4,4,2],[4,11,2],[6,3,2],[6,6,2]]},{"q":6,"weight":13,"bits":[[6,0],[7,4],[9,5],[11,4],[13,2],[23,2],[24,3],[25,3],[26,1],[26,3],[26,4],[28,0],[28,3]],"gone":[],"edges":[[1,6,0,1],[1,7,4,0],[1,11,4,0],[1,13,2,5],[1,23,2,1],[1,24,3,0],[2,6,0,0],[2,9,5,1],[2,13,2,0],[2,23,2,0],[2,24,3,0],[2,25,3,0],[3,6,0,4],[3,7,4,5],[3,9,5,4],[3,11,4,3],[3,25,3,0],[3,26,1,0],[3,26,3,0],[3,26,4,0],[4,7,4,1],[4,9,5,2],[4,11,4,0],[4,13,2,3],[4,23,2,1],[4,26,1,0],[4,26,3,0],[4,26,4,0],[6,13,2,4],[6,23,2,1],[6,28,0,0],[6,28,3,0]],"checks":[[1,1,2],[1,3,2],[1,4,2],[2,0,2],[2,2,2],[2,3,2],[3,1,2],[3,3,4],[3,4,2],[4,1,2],[4,3,2],[4,4,2],[4,5,2],[6,0,2],[6,3,2]]},{"q":3,"weight":9,"bits":[[6,0],[7,1],[9,2],[11,1],[13,2],[23,2],[24,0],[25,0],[26,0]],"gone":[[26,1],[28,0]],"edges":[[1,6,0,1],[1,7,1,0],[1,11,1,0],[1,13,2,2],[1,23,2,1],[1,24,0,0],[2,6,0,0],[2,9,2,1],[2,13,2,0],[2,23,2,0],[2,24,0,0],[2,25,0,0],[3,6,0,1],[3,7,1,2],[3,9,2,1],[3,11,1,0],[3,25,0,0],[3,26,0,0],[4,7,1,1],[4,9,2,2],[4,11,1,0],[4,13,2,0],[4,23,2,1],[4,26,0,0],[6,13,2,1],[6,23,2,1]],"checks":[[1,0,2],[1,1,4],[2,0,4],[2,2,2],[3,0,4],[3,1,2],[4,0,2],[4,1,2],[4,2,2],[6,0,2]]}]};
+const msg = document.getElementById('msg'), hud = document.getElementById('hud');
+
+let THREE;
+try {
+  THREE = await import('three');
+} catch (err) {
+  msg.textContent = 'three.js r180 did not load from cdn.jsdelivr.net, so there is nothing to show here. The still picture is tower.svg.';
+  throw err;
+}
+let OrbitControls = null;
+try {
+  OrbitControls = (await import('three/addons/controls/OrbitControls.js')).OrbitControls;
+} catch (err) {
+  console.warn('OrbitControls did not load; the tour and the keys still work.', err);
+}
+
+const TAU = 2 * Math.PI, QS = DATA.q, NL = QS.length, H = DATA.H, RB = DATA.rb, RC = DATA.rc, V = DATA.view;
+const sigma = function (L) { return QS[L] / QS[0]; };
+
+// A point of the cone: ring radius r and angle a in a level of scale s. Position 0 points
+// to -z and positions run clockwise seen from above, as in tower.svg.
+function P(r, a, s, target) {
+  return (target || new THREE.Vector3()).set(s * r * Math.sin(a), s * H, -s * r * Math.cos(a));
+}
+// e = [row i, block j, position t, exponent]: from the bit to the check, exponent positions forward.
+function edgePoint(L, e, u, target) {
+  return P(RB[e[1]] + (RC[e[0]] - RB[e[1]]) * u, TAU * (e[2] + e[3] * u) / QS[L], sigma(L), target);
+}
+function edgeSegments(L, e) { return Math.max(1, Math.ceil(DATA.turnSeg * e[3] / QS[L])); }
+// From level L to level L + 1: the angle grows from a to 2a while the scale halves.
+function foldPoint(L, j, frac, s, target) {
+  return P(RB[j], TAU * frac * (1 + s), sigma(L) * Math.pow(2, -s), target);
+}
+function foldSegments(frac) { return 4 + Math.ceil(DATA.foldSeg * frac); }
+
+class EdgeCurve extends THREE.Curve {
+  constructor(L, e) { super(); this.L = L; this.e = e; }
+  getPoint(u, target) { return edgePoint(this.L, this.e, u, target); }
+}
+class FoldCurve extends THREE.Curve {
+  constructor(L, j, frac) { super(); this.L = L; this.j = j; this.frac = frac; }
+  getPoint(s, target) { return foldPoint(this.L, this.j, this.frac, s, target); }
+}
+function lineGeometry(pos) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(DATA.colours.bg);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 50);
+
+// faint: all 34 * q positions of every level
+const dots = new THREE.Group();
+scene.add(dots);
+{
+  const cGrid = new THREE.Color(DATA.colours.grid);
+  const cPunct = new THREE.Color(DATA.colours.grid).multiplyScalar(0.45);
+  const v = new THREE.Vector3();
+  for (let L = 0; L < NL; L++) {
+    const q = QS[L], s = sigma(L), pos = [], col = [];
+    for (let k = 0; k < q; k++) {
+      const a = TAU * k / q;
+      for (let j = 1; j <= DATA.nblocks; j++) {
+        P(RB[j], a, s, v);
+        pos.push(v.x, v.y, v.z);
+        const c = j <= DATA.punctured ? cPunct : cGrid;
+        col.push(c.r, c.g, c.b);
+      }
+      for (let i = 1; i <= DATA.layers; i++) {
+        P(RC[i], a, s, v);
+        pos.push(v.x, v.y, v.z);
+        col.push(cGrid.r, cGrid.g, cGrid.b);
+      }
+    }
+    const g = lineGeometry(pos);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.PointsMaterial({ size: DATA.size.dot * s, sizeAttenuation: true, vertexColors: true,
+                                         transparent: true, opacity: 1, depthWrite: false });
+    const pts = new THREE.Points(g, m);
+    pts.renderOrder = 3;
+    dots.add(pts);
+  }
+}
+
+// faint: the lines of every cyclic shift of the word, at every size
+const lace = new THREE.Group();
+scene.add(lace);
+{
+  const mat = new THREE.LineBasicMaterial({ color: DATA.colours.orbit, transparent: true,
+                                            opacity: DATA.opacity.lace, depthWrite: false });
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let L = 0; L < NL; L++) {
+    const pos = [];
+    for (const e of DATA.levels[L].edges) {
+      const n = edgeSegments(L, e);
+      for (let k = 0; k < n; k++) {
+        edgePoint(L, e, k / n, a);
+        edgePoint(L, e, (k + 1) / n, b);
+        pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+    const g = lineGeometry(pos);
+    for (let k = 0; k < QS[L]; k++) {
+      const o = new THREE.LineSegments(g, mat);
+      o.rotation.y = -TAU * k / QS[L];
+      o.renderOrder = 2;
+      lace.add(o);
+    }
+  }
+}
+
+// faint: the fold lines of every cyclic shift, on the cones of the blocks of the word
+const fabric = new THREE.Group();
+scene.add(fabric);
+{
+  const mat = new THREE.LineBasicMaterial({ color: DATA.colours.orbit, transparent: true,
+                                            opacity: DATA.opacity.fabric, depthWrite: false });
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let L = 0; L < NL - 1; L++) {
+    const q = QS[L], pos = [];
+    const blocks = Array.from(new Set(DATA.levels[L].bits.map(function (x) { return x[0]; })));
+    for (const j of blocks) {
+      for (let t = 0; t < q; t++) {
+        const frac = t / q, n = foldSegments(frac);
+        for (let k = 0; k < n; k++) {
+          foldPoint(L, j, frac, k / n, a);
+          foldPoint(L, j, frac, (k + 1) / n, b);
+          pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        }
+      }
+    }
+    const o = new THREE.LineSegments(lineGeometry(pos), mat);
+    o.renderOrder = 1;
+    fabric.add(o);
+  }
+}
+
+// bright: the word at each size
+const rowMat = DATA.colours.rows.map(function (c) { return c ? new THREE.MeshBasicMaterial({ color: c }) : null; });
+const bitMat = new THREE.MeshBasicMaterial({ color: DATA.colours.bit });
+const strandMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(DATA.colours.bit).multiplyScalar(0.8) });
+const sphere = new THREE.SphereGeometry(1, 20, 14);
+const ring = new THREE.TorusGeometry(1, 0.3, 8, 28);
+ring.rotateX(Math.PI / 2);
+function marker(geometry, material, position, size) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.copy(position);
+  m.scale.setScalar(size);
+  return m;
+}
+const words = [];
+for (let L = 0; L < NL; L++) {
+  const lev = DATA.levels[L], q = QS[L], s = sigma(L), g = new THREE.Group();
+  for (const e of lev.edges) {
+    const tube = new THREE.TubeGeometry(new EdgeCurve(L, e), Math.max(3, edgeSegments(L, e)), DATA.size.edge * s, 6, false);
+    g.add(new THREE.Mesh(tube, rowMat[e[0]]));
+  }
+  for (const c of lev.checks) g.add(marker(ring, rowMat[c[0]], P(RC[c[0]], TAU * c[1] / q, s), DATA.size.check * s));
+  for (const b of lev.gone) g.add(marker(ring, bitMat, P(RB[b[0]], TAU * b[1] / q, s), DATA.size.bit * s));
+  for (const b of lev.bits) g.add(marker(sphere, bitMat, P(RB[b[0]], TAU * b[1] / q, s), DATA.size.bit * s));
+  scene.add(g);
+  words.push(g);
+}
+
+// bright: the fold lines of the word, for the current shift
+const strands = new THREE.Group();
+scene.add(strands);
+let shift = 0;
+function buildStrands() {
+  for (const m of strands.children) m.geometry.dispose();
+  strands.clear();
+  for (let L = 0; L < NL - 1; L++) {
+    const q = QS[L];
+    for (const b of DATA.levels[L].bits) {
+      const frac = ((b[1] + shift) % q) / q;
+      const tube = new THREE.TubeGeometry(new FoldCurve(L, b[0], frac), 6 + Math.ceil(48 * frac), DATA.size.strand * sigma(L), 5, false);
+      strands.add(new THREE.Mesh(tube, strandMat));
+    }
+  }
+}
+function applyShift(k) {
+  shift = k;
+  for (let L = 0; L < NL; L++) words[L].rotation.y = -TAU * (k % QS[L]) / QS[L];
+  buildStrands();
+}
+applyShift(0);
+
+// glow, if the passes load
+let composer = null, glow = true;
+try {
+  const mods = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/OutputPass.js')]);
+  composer = new mods[0].EffectComposer(renderer);
+  composer.addPass(new mods[1].RenderPass(scene, camera));
+  composer.addPass(new mods[2].UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight),
+                                               DATA.bloom.strength, DATA.bloom.radius, DATA.bloom.threshold));
+  composer.addPass(new mods[3].OutputPass());
+} catch (err) {
+  composer = null;
+  console.warn('The glow passes did not load; drawing without them.', err);
+}
+
+// camera: a dive along the axis, one level per halving of the distance
+const controls = OrbitControls ? new OrbitControls(camera, renderer.domElement) : null;
+const target = controls ? controls.target : new THREE.Vector3();
+const OFF_Y = H + V.up - V.look * H;
+const D0 = Math.sqrt(V.out * V.out + OFF_Y * OFF_Y);
+let mode = 'tour', tau = V.tauMin, tauGoal = V.tauMin, phi = 0.6, tourT = 0, stepping = false;
+function fit() { return Math.max(1, 1.15 / camera.aspect); }
+function place() {
+  const u = Math.pow(2, -tau), f = fit();
+  target.set(0, V.look * H * u, 0);
+  camera.position.set(f * u * V.out * Math.sin(phi), target.y + f * u * OFF_Y, f * u * V.out * Math.cos(phi));
+  camera.lookAt(target);
+}
+function tourTau(t) { return V.tauMin + (V.tauMax - V.tauMin) * 0.5 * (1 - Math.cos(TAU * t / V.period)); }
+function syncFromCamera() {
+  const d = Math.max(camera.position.distanceTo(target), 1e-9);
+  tau = Math.min(NL - 1, Math.max(V.tauMin, Math.log2(D0 * fit() / d)));
+  phi = Math.atan2(camera.position.x - target.x, camera.position.z - target.z);
+}
+function enterTour() {
+  if (mode === 'free') syncFromCamera();
+  const x = Math.min(1, Math.max(0, (tau - V.tauMin) / (V.tauMax - V.tauMin)));
+  tourT = V.period / TAU * Math.acos(1 - 2 * x);
+  mode = 'tour';
+}
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  mode = 'goto'; tau = 0; tauGoal = 0;
+}
+if (controls) controls.addEventListener('start', function () { mode = 'free'; });
+
+window.addEventListener('keydown', function (ev) {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (k === ' ') {
+    ev.preventDefault();
+    if (mode === 'tour') { mode = 'goto'; tauGoal = tau; } else enterTour();
+  } else if (k.length === 1 && k >= '1' && k <= String(NL)) {
+    if (mode === 'free') syncFromCamera();
+    mode = 'goto';
+    tauGoal = Number(k) - 1;
+  } else if (k === 'x') stepping = !stepping;
+  else if (k === 'l') lace.visible = !lace.visible;
+  else if (k === 'f') fabric.visible = !fabric.visible;
+  else if (k === 'd') dots.visible = !dots.visible;
+  else if (k === 'b') glow = !glow;
+  else if (k === 'h') hud.style.display = hud.style.display === 'none' ? '' : 'none';
+});
+window.addEventListener('resize', function () {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (composer) composer.setSize(w, h);
+});
+
+function pad(x, n) { let s = String(x); while (s.length < n) s = ' ' + s; return s; }
+function drawHud(cur) {
+  let a = 'size  ', b = 'weight';
+  for (let L = 0; L < NL; L++) {
+    const x = pad(QS[L], 5), y = pad(DATA.levels[L].weight, 5);
+    a += L === cur ? '<b>' + x + '</b>' : x;
+    b += L === cur ? '<b>' + y + '</b>' : y;
+  }
+  hud.innerHTML = '<b>' + DATA.word + '</b> of ' + DATA.code + ' and its reductions modulo x^q + 1   doi:' + DATA.doi + '\n' +
+    a + '\n' + b + '\n' +
+    '1-' + NL + ' go to a size   space pause or resume   drag and scroll to look   x multiply by x   l f d b h toggle shifts, folds, positions, glow, text';
+}
+
+let last = performance.now(), stepClock = 0, shown = -2;
+function frame() {
+  const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (mode === 'tour') { tourT += dt; tauGoal = tourTau(tourT); phi += dt * V.turn; }
+  if (mode === 'free') { if (controls) controls.update(); }
+  else { tau += (tauGoal - tau) * (1 - Math.exp(-4 * dt)); place(); }
+  const d = camera.position.distanceTo(target);
+  camera.near = Math.max(1e-6, 0.02 * d);
+  camera.far = Math.max(30 * d, 10);
+  camera.updateProjectionMatrix();
+  if (stepping) {
+    stepClock += dt;
+    if (stepClock >= DATA.step) { stepClock = 0; applyShift((shift + 1) % QS[0]); }
+  }
+  const cur = mode === 'free' ? -1 : Math.min(NL - 1, Math.max(0, Math.round(tau)));
+  if (cur !== shown) { shown = cur; drawHud(cur); }
+  if (composer && glow) composer.render(); else renderer.render(scene, camera);
+}
+place();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

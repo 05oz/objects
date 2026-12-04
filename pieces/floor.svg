@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 3600 3600" width="1200" height="1200">
+<rect width="3600" height="3600" fill="#07080c"/>
+<image href="floor.png" xlink:href="floor.png" x="0" y="0" width="3600" height="3600"/>
+<g font-family="Georgia, 'Times New Roman', serif">
+<text x="280" y="130" font-size="78" fill="#e4e6eb">Nothing below zero</text>
+<text x="280" y="196" font-size="36" fill="#8d93a0">All 65,536 levels of a cluster operator built from the 16-spin certificate, from J&#8242;/J = 0 to 1217/2000 and past it</text>
+<line x1="280.0" y1="3358" x2="280.0" y2="3388" stroke="#8d93a0" stroke-width="3"/>
+<text x="280.0" y="3445" font-size="46" fill="#c9cdd6" text-anchor="middle">0</text>
+<line x1="2440.4" y1="3358" x2="2440.4" y2="3388" stroke="#8d93a0" stroke-width="3"/>
+<text x="2440.4" y="3445" font-size="46" fill="#c9cdd6" text-anchor="middle">1/2</text>
+<line x1="2909.2" y1="3358" x2="2909.2" y2="3388" stroke="#8d93a0" stroke-width="3"/>
+<text x="2909.2" y="3445" font-size="46" fill="#c9cdd6" text-anchor="middle">1217/2000</text>
+<text x="3320" y="3445" font-size="46" fill="#8d93a0" text-anchor="end" font-style="italic">J&#8242;/J</text>
+<line x1="232" y1="3051.4" x2="262" y2="3051.4" stroke="#8d93a0" stroke-width="3"/>
+<text x="216" y="3067.4" font-size="46" fill="#c9cdd6" text-anchor="end">0</text>
+<line x1="232" y1="2249.3" x2="262" y2="2249.3" stroke="#8d93a0" stroke-width="3"/>
+<text x="216" y="2265.3" font-size="46" fill="#c9cdd6" text-anchor="end">1</text>
+<line x1="232" y1="1447.1" x2="262" y2="1447.1" stroke="#8d93a0" stroke-width="3"/>
+<text x="216" y="1463.1" font-size="46" fill="#c9cdd6" text-anchor="end">2</text>
+<line x1="232" y1="645.0" x2="262" y2="645.0" stroke="#8d93a0" stroke-width="3"/>
+<text x="216" y="661.0" font-size="46" fill="#c9cdd6" text-anchor="end">3</text>
+<text x="280" y="3538" font-size="32" fill="#8d93a0">total spin S</text>
+<rect x="480" y="3506" width="40" height="40" rx="3" fill="#ffc94d"/>
+<text x="500" y="3536" font-size="28" fill="#07080c" text-anchor="middle">0</text>
+<rect x="528" y="3506" width="40" height="40" rx="3" fill="#ff8d40"/>
+<text x="548" y="3536" font-size="28" fill="#07080c" text-anchor="middle">1</text>
+<rect x="576" y="3506" width="40" height="40" rx="3" fill="#fa5c59"/>
+<text x="596" y="3536" font-size="28" fill="#07080c" text-anchor="middle">2</text>
+<rect x="624" y="3506" width="40" height="40" rx="3" fill="#e6478c"/>
+<text x="644" y="3536" font-size="28" fill="#07080c" text-anchor="middle">3</text>
+<rect x="672" y="3506" width="40" height="40" rx="3" fill="#b84dc7"/>
+<text x="692" y="3536" font-size="28" fill="#07080c" text-anchor="middle">4</text>
+<rect x="720" y="3506" width="40" height="40" rx="3" fill="#8061eb"/>
+<text x="740" y="3536" font-size="28" fill="#07080c" text-anchor="middle">5</text>
+<rect x="768" y="3506" width="40" height="40" rx="3" fill="#5285fa"/>
+<text x="788" y="3536" font-size="28" fill="#07080c" text-anchor="middle">6</text>
+<rect x="816" y="3506" width="40" height="40" rx="3" fill="#40b8f2"/>
+<text x="836" y="3536" font-size="28" fill="#07080c" text-anchor="middle">7</text>
+<rect x="864" y="3506" width="40" height="40" rx="3" fill="#59ebd9"/>
+<text x="884" y="3536" font-size="28" fill="#07080c" text-anchor="middle">8</text>
+<text x="3320" y="3538" font-size="30" fill="#6f7582" text-anchor="end">12,870 strands, one per spin multiplet; drawn in floating point; certified exactly: no level below zero at J&#8242;/J = 1217/2000 &#183; doi:10.5281/zenodo.24807564</text>
+</g></svg>
