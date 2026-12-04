@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where two sheets seem to merge</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0f14; color: #cdd2dc;
+               font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  #app { display: flex; height: 100vh; }
+  #stage { flex: 1 1 auto; min-width: 0; position: relative; }
+  #cv { width: 100%; height: 100%; display: block; touch-action: none; }
+  #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+         padding: 24px; text-align: center; color: #8a90a0; pointer-events: none; }
+  #side { flex: 0 0 440px; max-width: 46vw; box-sizing: border-box; overflow-y: auto;
+          padding: 14px 18px 30px; border-left: 1px solid #23262f; }
+  @media (max-width: 880px) {
+    #app { flex-direction: column; height: auto; }
+    #stage { flex: none; height: 62vh; }
+    #side { flex: none; max-width: none; border-left: 0; border-top: 1px solid #23262f; }
+  }
+  h1 { font-size: 18px; margin: 0 0 2px; color: #f1f3f8; font-weight: 600; }
+  h2 { font-size: 13px; margin: 18px 0 6px; color: #f1f3f8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 18px; }
+  li { margin: 4px 0; }
+  .dim { color: #8a90a0; }
+  .mono, #readout, #chk { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  button { background: #171a22; color: #cdd2dc; border: 1px solid #2f3442; border-radius: 3px;
+           padding: 3px 9px; margin: 2px 4px 2px 0; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: #7d88a6; }
+  label { margin-right: 12px; white-space: nowrap; }
+  input[type=range] { width: 100%; margin: 2px 0 6px; }
+  #readout { background: #13151c; border: 1px solid #23262f; border-radius: 3px; padding: 8px 10px; margin: 8px 0; }
+  #readout .row { margin: 3px 0; }
+  #readout .say { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13.5px;
+                  color: #f1f3f8; margin-top: 7px; }
+  .chip { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000;
+          vertical-align: -1px; margin-right: 6px; }
+  .chip.hollow { background: transparent; border-color: #fff; }
+  .sw { display: inline-block; width: 18px; height: 4px; vertical-align: 3px; margin-right: 5px; border-radius: 2px; }
+  #bar { height: 12px; border-radius: 2px; margin-top: 6px;
+         background: linear-gradient(to right, rgb(18,30,80) 0%, rgb(33,102,172) 20%, rgb(103,190,200) 37.5%,
+                     rgb(240,236,220) 50%, rgb(250,190,90) 62.5%, rgb(214,80,60) 80%, rgb(110,15,70) 100%); }
+  #barlab { position: relative; height: 18px; font-size: 12px; color: #8a90a0; }
+  #barlab span { position: absolute; transform: translateX(-50%); }
+  #barlab span:first-child { transform: none; } #barlab span:last-child { transform: translateX(-100%); }
+  #chk .pass { color: #86c79a; } #chk .fail { color: #ff6b6b; font-weight: 600; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="cv"></canvas>
+    <div id="msg">Loading three.js r180 from cdn.jsdelivr.net (all this page fetches)…</div></div>
+  <div id="side">
+    <h1>Where two sheets seem to merge</h1>
+    <div class="dim">The erratum, as a surface you can turn.</div>
+
+    <h2>Use</h2>
+    <p>Drag the picture to turn it; scroll or pinch to zoom. The <span class="sw" style="background:#7dff9a"></span>green
+    vertical line is one target (p, q): drag it by either end knob, or set it below. The points where it meets the
+    surface are listed here, beside the drawing.</p>
+    <p>
+      <button id="vStill">view of the still</button><button id="vUnder">from below</button><button id="vTurn">turn</button>
+    </p>
+    <p>
+      <label><input type="checkbox" id="cLevels" checked> level lines</label>
+      <label><input type="checkbox" id="cFloor" checked> floor map</label>
+      <label><input type="checkbox" id="cProbe" checked> green line</label>
+    </p>
+
+    <h2>The green line</h2>
+    <div id="targets"></div>
+    <div class="mono">p <input id="sp" type="range" min="-12" max="4" step="0.01"></div>
+    <div class="mono">q <input id="sq" type="range" min="-9.5" max="6.5" step="0.01"></div>
+    <div>Slide it along the white curve, by height u:
+      <input id="ru" type="range" min="-2.25" max="2.25" step="0.005" value="0.25"></div>
+    <div id="readout"></div>
+    <p class="dim">How the list is computed: v = u·C is a root of v³ − 2v² + (p−1)v − 2q = 0; then
+    C = (p − 1 − 4v + 3v²)/2, u = v/C, s = 5 − 3u − C. A complex pair is shown as a ± b·i.
+    Floating point; "0 (to rounding)" means below 10⁻¹⁰ of the size of the terms.</p>
+
+    <h2>What is drawn</h2>
+    <p>The 3:1 cover of the Alpöge Keller map, as the real surface Δ₁·u³ + ((p−1)² − 12q)·u − 4q = 0.
+    A vertical line over (p, q) meets it once for each real point of the fibre, except on Δ₂ = 0.</p>
+    <ul>
+      <li><span class="sw" style="background:#49c6e5"></span>p = 1 + F₂F₃, from −12 to 4.
+          <span class="sw" style="background:#b388ff"></span>q = F₁F₃², from −9.5 to 6.5, same scale.
+          <span class="sw" style="background:#dfe3ee"></span>u = 1 + xy, from −2.25 to 2.25, upward.
+          The cones point the way each grows.</li>
+      <li>Colour: the other source invariant s = x²z, as arctan(s/4). Dark lines: levels u = k/4.
+        <div id="bar"></div>
+        <div id="barlab"><span style="left:0">s → −∞</span><span style="left:25%">−4</span><span style="left:50%">0</span><span style="left:75%">4</span><span style="left:100%">+∞</span></div></li>
+      <li><span class="sw" style="background:#ffffff"></span>White curve: the lift of {Δ₂ = 0}. For u &gt; −1/2 two sheets
+          pass through each other in different colours: two source points with the same u and different s. The fibre
+          is still three. Releases v0.1.0 and v0.1.1 of the note counted this as two (erratum v0.1.2).</li>
+      <li>The crossing closes in a pinch at (p, q, u) = (1, 0, −1/2). Below it the same white curve goes on as a
+          thread with no surface around it: there the two points sharing u are complex conjugates.</li>
+      <li><span class="sw" style="background:#ffcd6e"></span>Yellow line: the critical line {C = 0}, which G sends to
+          the single point (1, 0); the surface contains the whole vertical line over that point. The white curve meets it
+          at u = −1/2 and at u = 1, the u-values of the collision F(±1, ∓3/2, 13/2) = F(0, 0, −1/4).</li>
+      <li>Where the surface leaves the box upward and downward it is following {Δ₁ = 0}: two sheets going to infinity
+          together. Dashed line: (7/3, 4/27), the cusp of that curve, over which no sheet remains (the missed curve Γ).</li>
+      <li>Floor map: <span class="sw" style="background:#ff4d6d"></span>{Δ₁ = 0} and
+          <span class="sw" style="background:#aab0c0"></span>{Δ₂ = 0} in the (p, q) plane. Where Δ₁ &lt; 0 the green line
+          meets three real points; where Δ₁ &gt; 0, one.</li>
+      <li>White dots and thin grey lines at p = −11: the erratum's exhibits (−11, 4) and (−11, −8). Each line meets the
+          surface at two heights, once in a crossing: 1 + 2 = 3 points.</li>
+    </ul>
+
+    <h2>Credit</h2>
+    <p>The map is Levent Alpöge's (2026-07-19). Its S₃ monodromy, and that its discriminant is not a square, are
+    MathOverflow 513387's and A. Lou's; the image and the fibre counts {3, 1, 0} are ulam.ai's, found independently by
+    Mayner and Shaska; that the three u sum to zero is the trace identity Mayner recorded in the coordinate x and
+    Shaska in his coordinate s. Ours is only the coordinate: the cubic written in u. Drawn in floating point;
+    characteristic zero only. Part A, erratum v0.1.2: doi:10.5281/zenodo.21831894.</p>
+
+    <h2>Derived for this piece, not certified</h2>
+    <p>Checked numerically by the checks below, not certified in 05oz/certify:
+    the closed form of the white curve, p = 1 + 2(2u+1)(u−1)/(3u²), q = 2(2u+1)(u−1)²/(27u³); that it is a real
+    crossing exactly for u &gt; −1/2 and a thread for u &lt; −1/2; the cusp of Δ₁ = 0 at (7/3, 4/27); the floor curves
+    Δ₁ = 0 as (1 + r(4−3r), r²(1−r)) and Δ₂ = 0 as (1 + 18m(1−3m), 18m²(1−3m)); the cubic in v = u·C used for the
+    list, whose discriminant is −4Δ₁; and the real count, three where Δ₁ &lt; 0 and one where Δ₁ &gt; 0.</p>
+    <p class="dim">The v-cubic is most likely Shaska's, judged from the note's quotations only; his paper was not
+    read for this page. Its roots sum to 2, as the note quotes Shaska saying of his cubic in his coordinate s
+    [T. Shaska, arXiv:2607.20210v2, Rem. 5.4], and in P = p − 1, Q = q its discriminant −4Δ₁ is exactly
+    Δ(P, Q) = −4P³ + 4P² + 72PQ − 64Q − 108Q², which the note quotes from [the same, Thm. 4.4(2)]. Nothing is claimed
+    for it here.</p>
+
+    <h2>Self-checks, run in this browser</h2>
+    <div id="chk">not run</div>
+  </div>
+</div>
+
+<script id="core">
+/* Where two sheets seem to merge -- maths core of the live page.
+   Runs in the browser (global `Sheets`) and in node (pieces/sheets/check.js evaluates this block).
+   Ported from src/sheets.py: same window, same parametrisation, same colour scale.
+   The map is Alpoge's (2026-07-19). Floating point throughout; no claim beyond the note. */
+(function (root) {
+  'use strict';
+  const P_MIN = -12, P_MAX = 4, Q_MIN = -9.5, Q_MAX = 6.5, U_MIN = -2.25, U_MAX = 2.25;
+  const PC = 0.5 * (P_MIN + P_MAX), QC = 0.5 * (Q_MIN + Q_MAX);
+  const HP = 0.5 * (P_MAX - P_MIN), UH = 0.5 * (U_MAX - U_MIN), HY = 0.70;
+  const LEVEL = 0.25, S0 = 4, AZ0 = Math.PI - 0.5, EL = 27 * Math.PI / 180;
+  const QMARGIN = 8;      // triangles may reach this far past the q-window; the page clips them at the window
+  const CTOL = 1e-5;      // |C| below this: the point is at infinity (or on the contracted line), to rounding
+
+  const TARGETS = [
+    { id: 'ex1', label: 'erratum exhibit (−11, 4)', p: -11, q: 4 },
+    { id: 'ex2', label: 'erratum exhibit (−11, −8)', p: -11, q: -8 },
+    { id: 'col', label: 'collision (1, 0)', p: 1, q: 0 },
+    { id: 'thr', label: 'on the thread (7/3, 8/27)', p: 7 / 3, q: 8 / 27 },
+    { id: 'hole', label: 'the hole (7/3, 4/27)', p: 7 / 3, q: 4 / 27 },
+    { id: 'edge', label: 'on Δ₁ = 0: (−6, 2)', p: -6, q: 2 },
+    { id: 'one', label: 'generic, one real: (2, 5)', p: 2, q: 5 },
+    { id: 'three', label: 'three real: (−8, 1)', p: -8, q: 1 }
+  ];
+
+  // ---------------------------------------------------------------- mathematics
+  function D1(p, q) { return p * p * p - 4 * p * p - 18 * p * q + 5 * p + 27 * q * q + 34 * q - 2; }
+  function D2(p, q) { return p * p * p - 3 * p * p - 18 * p * q + 3 * p + 54 * q * q + 18 * q - 1; }
+  function scale1(p, q) { return Math.abs(p * p * p) + 4 * p * p + 18 * Math.abs(p * q) + 5 * Math.abs(p) + 27 * q * q + 34 * Math.abs(q) + 2; }
+  function scale2(p, q) { const w = p - 1; return Math.abs(w * w * w) + 18 * Math.abs(w * q) + 54 * q * q; }
+
+  // G in the coordinates (u, c), c = C = 5 - 3u - s
+  function G(u, c) { return [1 + (4 * u + 2) * c - 3 * u * u * c * c, (u * u + u) * c * c - u * u * u * c * c * c]; }
+  // G from the released A, B, C
+  function Gus(u, s) {
+    const A = u * u * u * s + u * (u - 1) * (u - 1) * (3 * u + 1);
+    const B = 3 * u * u * s + 9 * u * u * u - 15 * u * u + 4 * u + 2;
+    const C = 5 - 3 * u - s;
+    return [1 + B * C, A * C * C];
+  }
+
+  /* Point of the surface at height u (sheets.py param).  t in [0,1] runs p from its highest value in the
+     window down to P_MIN; sg = +-1 picks the root c of 3u^2 c^2 - (4u+2) c + (p-1) = 0.  Returns [p, q, c, u]. */
+  function param(u, t, sg) {
+    if (Math.abs(u) < 1e-9) u = 1e-9;
+    const beta = 4 * u + 2, P0 = 1 + beta * beta / (12 * u * u);
+    const pHi = Math.min(P_MAX, P0);
+    const rlo = Math.sqrt(Math.max(P0 - P_MAX, 0)), rhi = Math.sqrt(P0 - P_MIN);
+    const lam = t * (pHi - P_MIN) / (rhi + rlo);
+    const p = pHi - lam * (lam + 2 * rlo);
+    const D = Math.sqrt(12) * Math.abs(u) * (rlo + lam);
+    let c;
+    if (sg * beta >= 0) c = (beta + sg * D) / (6 * u * u);
+    else { const den = beta - sg * D; c = 2 * (p - 1) / (den === 0 ? 1 : den); }
+    const q = c * c * (u * u + u - u * u * u * c);
+    return [p, q, c, u];
+  }
+
+  // The double curve: the point (p, q) that two different c share at height u.
+  function dcurve(u) {
+    const w = 2 * (2 * u + 1) * (u - 1) / (3 * u * u);
+    return [1 + w, 2 * (2 * u + 1) * (u - 1) * (u - 1) / (27 * u * u * u)];
+  }
+  // {Delta1 = 0} in the (p, q) plane; r = 2/3 is its cusp (7/3, 4/27), r = 0 is (1, 0).
+  function d1curve(r) { return [1 + r * (4 - 3 * r), r * r * (1 - r)]; }
+  // {Delta2 = 0} in the (p, q) plane; m = q/(p-1).  On the double curve m = (u-1)/(9u).
+  function d2curve(m) { const w = 18 * m * (1 - 3 * m); return [1 + w, m * w]; }
+
+  function inWindow(p, q) { return p >= P_MIN && p <= P_MAX && q >= Q_MIN && q <= Q_MAX; }
+  function world(p, q, u) { return [(p - PC) / HP, u * HY / UH, -(q - QC) / HP]; }
+
+  // real roots of y^3 + P y + Q
+  function cubicDepressed(P, Q) {
+    const r = [];
+    if (P === 0) { r.push(-Math.cbrt(Q)); return r; }
+    if (P > 0) {
+      const m = 2 * Math.sqrt(P / 3);
+      r.push(-m * Math.sinh(Math.asinh(3 * Q / (P * m)) / 3));
+    } else {
+      const m = 2 * Math.sqrt(-P / 3), arg = 3 * Q / (P * m);
+      if (Math.abs(arg) <= 1) {
+        const th = Math.acos(arg) / 3;
+        for (let k = 0; k < 3; k++) r.push(m * Math.cos(th - 2 * Math.PI * k / 3));
+      } else {
+        r.push(-(Q > 0 ? 1 : -1) * m * Math.cosh(Math.acosh(Math.abs(arg)) / 3));
+      }
+    }
+    if (r.length === 1 && !isFinite(r[0])) r[0] = -Math.cbrt(Q);
+    return r;
+  }
+
+  /* The whole fibre of G over a real (p, q): three entries, real or complex.
+     v = u*C is a root of v^3 - 2v^2 + (p-1)v - 2q; then C = (p-1-4v+3v^2)/2, u = v/C, s = 5-3u-C.
+     kind: 'real', 'complex' (one of a conjugate pair), 'inf' (C = 0, v != 0: at infinity),
+           'line' (C = 0, v = 0: the contracted line, over (1,0) only). */
+  function fibre(p, q) {
+    const w = p - 1;
+    function f(v) { return ((v - 2) * v + w) * v - 2 * q; }
+    function polish(v) {
+      let fv = f(v);
+      for (let it = 0; it < 4; it++) {
+        const d = (3 * v - 4) * v + w;
+        if (d === 0) break;
+        const nv = v - fv / d;
+        if (!isFinite(nv)) break;
+        const nf = f(nv);
+        if (!(Math.abs(nf) < Math.abs(fv))) break;
+        v = nv; fv = nf;
+      }
+      return v;
+    }
+    function point(vr, vi) {
+      const cr = (w - 4 * vr + 3 * (vr * vr - vi * vi)) / 2, ci = vi * (3 * vr - 2);
+      const o = { vr: vr, vi: vi, cr: cr, ci: ci, ur: NaN, ui: NaN, sr: NaN, si: NaN, kind: '', res: NaN };
+      if (!(Math.hypot(cr, ci) > CTOL)) { o.kind = Math.hypot(vr, vi) < 1e-3 ? 'line' : 'inf'; return o; }
+      const n = cr * cr + ci * ci;
+      o.ur = (vr * cr + vi * ci) / n; o.ui = (vi * cr - vr * ci) / n;
+      o.sr = 5 - 3 * o.ur - cr; o.si = -3 * o.ui - ci;
+      if (vi === 0) {
+        o.kind = 'real';
+        const g = G(o.ur, cr);
+        o.res = Math.abs(g[0] - p) + Math.abs(g[1] - q);
+      } else o.kind = 'complex';
+      return o;
+    }
+    const ys = cubicDepressed(w - 4 / 3, 2 * w / 3 - 2 * q - 16 / 27), vs = [];
+    if (ys.length === 3) {
+      for (let i = 0; i < 3; i++) vs.push([polish(ys[i] + 2 / 3), 0]);
+    } else {
+      const v1 = polish(ys[0] + 2 / 3), a = v1 - 2, b = w + v1 * a, re = -a / 2, d = b - a * a / 4;
+      vs.push([v1, 0]);
+      if (d >= 0) { const im = Math.sqrt(d); vs.push([re, im]); vs.push([re, -im]); }
+      else { const r = Math.sqrt(-d); vs.push([polish(re + r), 0]); vs.push([polish(re - r), 0]); }
+    }
+    return vs.map(function (v) { return point(v[0], v[1]); });
+  }
+
+  // ---------------------------------------------------------------- colour and light
+  const CP = [[-1, 18, 30, 80], [-0.6, 33, 102, 172], [-0.25, 103, 190, 200], [0, 240, 236, 220],
+              [0.25, 250, 190, 90], [0.6, 214, 80, 60], [1, 110, 15, 70]];
+  function lut(g) {
+    if (!(g > -1)) g = -1;
+    if (g > 1) g = 1;
+    let k = 0;
+    while (k < CP.length - 2 && g > CP[k + 1][0]) k++;
+    const a = CP[k], b = CP[k + 1], t = (g - a[0]) / (b[0] - a[0]);
+    return [(a[1] + t * (b[1] - a[1])) / 255, (a[2] + t * (b[2] - a[2])) / 255, (a[3] + t * (b[3] - a[3])) / 255];
+  }
+  function colourOfS(s) { return lut(Math.atan(s / S0) * 2 / Math.PI); }      // sRGB, 0..1
+  function srgb2lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function viewDir(az, el) { return [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)]; }
+  // the still's light, fixed in the world: -0.35 right + 0.6 up + 0.72 towards the still's camera
+  const LIGHT = (function () {
+    const ca = Math.cos(AZ0), sa = Math.sin(AZ0), ce = Math.cos(EL), se = Math.sin(EL);
+    const d = [ce * ca, se, ce * sa], r = [sa, 0, -ca], up = [-se * ca, ce, -se * sa];
+    const L = [0, 1, 2].map(function (k) { return -0.35 * r[k] + 0.6 * up[k] + 0.72 * d[k]; });
+    const n = Math.hypot(L[0], L[1], L[2]);
+    return [L[0] / n, L[1] / n, L[2] / n];
+  })();
+
+  // ---------------------------------------------------------------- geometry for the page
+  /* Two sheets (sg = +1, -1), each a grid (NU+1) x (NT+1) in (u, t).  Colour = lut(s) x shade, stored linear.
+     A triangle is kept when its three vertices are finite and within QMARGIN of the q-window. */
+  function buildSurface(NU, NT) {
+    const row = NT + 1, per = (NU + 1) * row, nv = 2 * per;
+    const pos = new Float32Array(3 * nv), col = new Float32Array(3 * nv), ok = new Uint8Array(nv);
+    const qLo = Q_MIN - QMARGIN, qHi = Q_MAX + QMARGIN;
+    let k = 0, nOk = 0;
+    for (let b = 0; b < 2; b++) {
+      const sg = b === 0 ? 1 : -1;
+      for (let i = 0; i <= NU; i++) {
+        const u0 = U_MIN + (U_MAX - U_MIN) * i / NU;
+        for (let j = 0; j <= NT; j++, k++) {
+          const r = param(u0, j / NT, sg), p = r[0], q = r[1], c = r[2], u = r[3];
+          if (!(isFinite(p) && isFinite(q) && isFinite(c)) || q < qLo || q > qHi) continue;
+          let nx = (2 * (u * u + u) * c - 3 * u * u * u * c * c) * HP;     // q_c
+          let ny = 2 * c * c * UH / HY;                                     // 2 C^2
+          let nz = (4 * u + 2 - 6 * u * u * c) * HP;                        // p_c
+          const nn = Math.hypot(nx, ny, nz);
+          const dot = nn > 0 ? Math.abs(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / nn : 0;
+          const sh = 0.26 + 0.74 * dot;
+          const rgb = colourOfS(5 - 3 * u - c), wpos = world(p, q, u0);
+          pos[3 * k] = wpos[0]; pos[3 * k + 1] = wpos[1]; pos[3 * k + 2] = wpos[2];
+          col[3 * k] = srgb2lin(rgb[0] * sh); col[3 * k + 1] = srgb2lin(rgb[1] * sh); col[3 * k + 2] = srgb2lin(rgb[2] * sh);
+          ok[k] = 1; nOk++;
+        }
+      }
+    }
+    const idx = new Uint32Array(2 * NU * NT * 6);
+    let n = 0;
+    for (let b = 0; b < 2; b++) for (let i = 0; i < NU; i++) for (let j = 0; j < NT; j++) {
+      const a = b * per + i * row + j, a1 = a + 1, c0 = a + row, c1 = c0 + 1;
+      if (ok[a] && ok[c0] && ok[a1]) { idx[n++] = a; idx[n++] = c0; idx[n++] = a1; }
+      if (ok[a1] && ok[c0] && ok[c1]) { idx[n++] = a1; idx[n++] = c0; idx[n++] = c1; }
+    }
+    return { pos: pos, col: col, idx: idx.slice(0, n), nv: nv, nOk: nOk, nTri: n / 3 };
+  }
+
+  // Level lines u = k/4 as line segments (world coordinates).
+  function levelLines(N) {
+    const out = [];
+    for (let k = Math.ceil(U_MIN / LEVEL - 1e-9); k * LEVEL <= U_MAX + 1e-9; k++) {
+      const u = k * LEVEL;
+      for (let b = 0; b < 2; b++) {
+        const sg = b === 0 ? 1 : -1;
+        let prev = null;
+        for (let j = 0; j <= N; j++) {
+          const r = param(u, j / N, sg);
+          let cur = null;
+          if (isFinite(r[0]) && isFinite(r[1]) && r[1] >= Q_MIN - 2 && r[1] <= Q_MAX + 2) cur = world(r[0], r[1], u);
+          if (prev && cur) out.push(prev[0], prev[1], prev[2], cur[0], cur[1], cur[2]);
+          prev = cur;
+        }
+      }
+    }
+    return new Float32Array(out);
+  }
+
+  // Stretches [a, b] of u on which the double curve is inside the window.
+  function dcurveRuns() {
+    const runs = [], spans = [[U_MIN, -0.5], [-0.5, -1e-3], [1e-3, U_MAX]], n = 4000;
+    for (let k = 0; k < spans.length; k++) {
+      const sp = spans[k];
+      let a = null, last = null;
+      for (let i = 0; i <= n; i++) {
+        const u = sp[0] + (sp[1] - sp[0]) * i / n, pq = dcurve(u), inside = inWindow(pq[0], pq[1]);
+        if (inside) { if (a === null) a = u; last = u; }
+        if ((!inside || i === n) && a !== null) {
+          if (last > a) runs.push({ a: a, b: last, thread: last <= -0.5 });
+          a = null;
+        }
+      }
+    }
+    return runs;
+  }
+
+  // {Delta1 = 0} and {Delta2 = 0} on the floor of the box, as line segments.
+  function floorCurves(N) {
+    function walk(fn, lo, hi) {
+      const out = [];
+      let prev = null;
+      for (let i = 0; i <= N; i++) {
+        const pq = fn(lo + (hi - lo) * i / N);
+        const cur = inWindow(pq[0], pq[1]) ? world(pq[0], pq[1], U_MIN) : null;
+        if (prev && cur) out.push(prev[0], prev[1], prev[2], cur[0], cur[1], cur[2]);
+        prev = cur;
+      }
+      return new Float32Array(out);
+    }
+    return { d1: walk(d1curve, -3, 4), d2: walk(d2curve, -1, 1.2) };
+  }
+
+  // ---------------------------------------------------------------- self-checks
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hasReals(F, exp, tol) {
+    const r = F.filter(function (o) { return o.kind === 'real'; });
+    if (r.length !== exp.length) return false;
+    return exp.every(function (e) {
+      return r.some(function (o) { return Math.abs(o.ur - e[0]) + Math.abs(o.sr - e[1]) < tol; });
+    });
+  }
+  function kinds(F, kind) { return F.filter(function (o) { return o.kind === kind; }).length; }
+
+  function selfCheck() {
+    const out = [], R = rng(1);
+    function uni(a, b) { return a + (b - a) * R(); }
+    function add(name, ok, note) { out.push({ name: name, ok: !!ok, note: note || '' }); }
+    let e1 = 0, e2 = 0, e3 = 0, e4 = 0, e5 = 0, pOut = 0;
+
+    // the seven checks of sheets.py
+    for (let i = 0; i < 4000; i++) {
+      const u = uni(-2.2, 2.2), c = uni(-3, 3), s = 5 - 3 * u - c;
+      const g = Gus(u, s), p = g[0], q = g[1], h = G(u, c);
+      e1 = Math.max(e1, Math.abs(p - h[0]) / (1 + Math.abs(p)), Math.abs(q - h[1]) / (1 + Math.abs(q)));
+      const L = (p - 1) * (p - 1) - 12 * q, d1 = D1(p, q);
+      e2 = Math.max(e2, Math.abs(d1 * u * u * u + L * u - 4 * q) /
+        (Math.abs(d1 * u * u * u) + Math.abs(L * u) + Math.abs(4 * q) + 1));
+      const pc = 4 * u + 2 - 6 * u * u * c, qc = 2 * (u * u + u) * c - 3 * u * u * u * c * c;
+      const pu = 4 * c - 6 * u * c * c, qu = (2 * u + 1) * c * c - 3 * u * u * c * c * c;
+      e3 = Math.max(e3, Math.abs(pc * qu - qc * pu - 2 * c * c) / (1 + Math.abs(pc * qu)));
+      const r = param(u, R(), R() < 0.5 ? 1 : -1);
+      if (isFinite(r[1]) && Math.abs(r[2]) < 1e3)
+        e4 = Math.max(e4, Math.abs(r[0] - (1 + (4 * u + 2) * r[2] - 3 * u * u * r[2] * r[2])) / (1 + Math.abs(r[0])));
+      if (!(r[0] > P_MIN - 1e-9 && r[0] < P_MAX + 1e-9)) pOut++;
+      const v = u * c, w = p - 1;
+      e5 = Math.max(e5, Math.abs(((v - 2) * v + w) * v - 2 * q) / (Math.abs(v * v * v) + 2 * v * v + Math.abs(w * v) + 2 * Math.abs(q) + 1),
+        Math.abs(c - (w - 4 * v + 3 * v * v) / 2) / (1 + Math.abs(c) + Math.abs(w) + 4 * Math.abs(v) + 3 * v * v));
+    }
+    add('(u,s) -> (1+BC, AC^2, u) lies on Delta1 u^3 + ((p-1)^2-12q) u - 4q = 0', e1 < 1e-9 && e2 < 1e-9,
+      'max relative ' + Math.max(e1, e2).toExponential(1));
+    add('vertical component of the surface normal = 2C^2 = det JG', e3 < 1e-9, 'max relative ' + e3.toExponential(1));
+    add('the (u, t, sign) parametrisation lands on the surface with p inside the window', e4 < 1e-7 && pOut === 0,
+      'max relative ' + e4.toExponential(1) + '; ' + pOut + ' outside');
+
+    let ec = 0, ed = 0, minGap = Infinity;
+    for (let i = 0; i < 1000; i++) {
+      const u = i < 500 ? uni(-0.45, -0.05) : uni(0.05, 2.2), m = Math.sqrt((2 * u + 1) / 3);
+      const ca = m * (m + 1) / (u * u), cb = m * (m - 1) / (u * u), ga = G(u, ca), gb = G(u, cb), d = dcurve(u);
+      ec = Math.max(ec, (Math.abs(ga[0] - gb[0]) + Math.abs(ga[1] - gb[1]) + Math.abs(ga[0] - d[0]) + Math.abs(ga[1] - d[1])) /
+        (1 + Math.abs(ga[0]) + Math.abs(ga[1])));
+      ed = Math.max(ed, Math.abs(D2(d[0], d[1])) / (scale2(d[0], d[1]) + 1));
+      minGap = Math.min(minGap, Math.abs(ca - cb));
+    }
+    add('over Delta2 = 0, u > -1/2: two real points, same (p,q,u), different s  (a crossing)',
+      ec < 1e-8 && ed < 1e-8 && minGap > 0, 'max relative ' + Math.max(ec, ed).toExponential(1));
+
+    const x1 = dcurve(0.25), x2 = dcurve(-0.2), mm = Math.sqrt(0.5);
+    const xs = [0.0625 / (mm * (mm + 1)), 0.0625 / (mm * (mm - 1))].sort(function (a, b) { return a - b; });
+    add('erratum exhibits: (-11,4) crosses at u=1/4 with x=(-1+-sqrt2)/8; (-11,-8) at u=-1/5',
+      Math.abs(x1[0] + 11) < 1e-9 && Math.abs(x1[1] - 4) < 1e-9 && Math.abs(x2[0] + 11) < 1e-9 && Math.abs(x2[1] + 8) < 1e-9 &&
+      Math.abs(xs[0] - (-1 - Math.SQRT2) / 8) < 1e-12 && Math.abs(xs[1] - (-1 + Math.SQRT2) / 8) < 1e-12);
+
+    let et = 0, minD1 = Infinity, maxDisc = -Infinity;
+    for (let i = 0; i < 500; i++) {
+      const u = uni(-2.2, -0.55), d = dcurve(u), L = (d[0] - 1) * (d[0] - 1) - 12 * d[1], d1 = D1(d[0], d[1]);
+      const sc = Math.abs(d1 * u * u * u) + Math.abs(L * u) + Math.abs(4 * d[1]) + 1;
+      et = Math.max(et, Math.abs(d1 * u * u * u + L * u - 4 * d[1]) / sc, Math.abs(3 * d1 * u * u + L) / sc);
+      minD1 = Math.min(minD1, d1);
+      maxDisc = Math.max(maxDisc, (4 * u + 2) * (4 * u + 2) - 12 * u * u * (d[0] - 1));
+    }
+    const th = dcurve(-1);
+    add('u < -1/2: double root with (2u+1) < 0, conjugate s: a real thread, no real sheet  [e.g. (7/3, 8/27)]',
+      et < 1e-9 && minD1 > 0 && maxDisc < 0 && Math.abs(th[0] - 7 / 3) < 1e-12 && Math.abs(th[1] - 8 / 27) < 1e-12,
+      'max relative ' + et.toExponential(1));
+
+    const pa = dcurve(-0.5), pb = dcurve(1);
+    add('the crossing curve meets the contracted line over (1,0) at u = -1/2 (pinch) and u = 1',
+      Math.abs(pa[0] - 1) < 1e-12 && Math.abs(pa[1]) < 1e-12 && Math.abs(pb[0] - 1) < 1e-12 && Math.abs(pb[1]) < 1e-12);
+
+    const ph = 7 / 3, qh = 4 / 27, wh = ph - 1;
+    add('(7/3, 4/27): Delta1 = linear coefficient = 0; singular point (cusp) of Delta1 = 0; no sheet above it',
+      Math.abs(D1(ph, qh)) < 1e-12 && Math.abs(wh * wh - 12 * qh) < 1e-12 && Math.abs(D2(ph, qh)) < 1e-12 &&
+      Math.abs(3 * wh * wh - 2 * wh - 18 * qh) < 1e-12 && Math.abs(-18 * wh + 16 + 54 * qh) < 1e-12 &&
+      Math.abs((6 * wh - 2) * 54 - 18 * 18) < 1e-9 && Math.abs(D1(ph + 0.3, qh + 0.1) - 0.027) < 1e-12);
+
+    // new for the page
+    let ev = 0;
+    for (let i = 0; i < 2000; i++) {
+      const p = uni(P_MIN, P_MAX), q = uni(Q_MIN, Q_MAX), w = p - 1;
+      ev = Math.max(ev, Math.abs(4 * w * w - 4 * w * w * w - 64 * q - 108 * q * q + 72 * w * q + 4 * D1(p, q)) / scale1(p, q));
+    }
+    add('v = uC satisfies v^3 - 2v^2 + (p-1)v - 2q = 0 with C = (p-1-4v+3v^2)/2; its discriminant is -4 Delta1',
+      e5 < 1e-9 && ev < 1e-9, 'max relative ' + Math.max(e5, ev).toExponential(1));
+
+    let miss = 0, badCount = 0, badSum = 0, skipped = 0, n3 = 0, n1 = 0;
+    for (let i = 0; i < 2000; i++) {
+      const u = uni(-2.2, 2.2), c = (R() < 0.5 ? -1 : 1) * uni(0.05, 3), g = G(u, c), d1 = D1(g[0], g[1]);
+      if (Math.abs(d1) < 1e-6 * scale1(g[0], g[1])) { skipped++; continue; }
+      const F = fibre(g[0], g[1]);
+      let best = Infinity, su = 0, sa = 0, si = 0, fin = true, nr = 0;
+      for (let k = 0; k < 3; k++) {
+        const o = F[k];
+        if (o.kind === 'real') { nr++; best = Math.min(best, Math.abs(o.ur - u) + Math.abs(o.cr - c)); }
+        if (o.kind === 'real' || o.kind === 'complex') { su += o.ur; sa += Math.abs(o.ur); si += o.ui; } else fin = false;
+      }
+      if (!(best < 1e-6 * (1 + Math.abs(u) + Math.abs(c)))) miss++;
+      if (fin && nr !== (d1 < 0 ? 3 : 1)) badCount++;
+      if (fin && !(Math.abs(su) < 1e-6 * (1 + sa) && Math.abs(si) < 1e-6 * (1 + sa))) badSum++;
+      if (nr === 3) n3++; else if (nr === 1) n1++;
+    }
+    add('the fibre list recovers 2000 random real points; 3 real where Delta1 < 0, 1 where Delta1 > 0; sum of u = 0',
+      miss === 0 && badCount === 0 && badSum === 0,
+      miss + ' misses, ' + badCount + ' wrong counts, ' + badSum + ' wrong sums; ' + n3 + ' triples, ' + n1 + ' singles, ' + skipped + ' skipped');
+
+    const r2 = Math.SQRT2, r5 = Math.sqrt(5);
+    add('fibre list at the exhibits: (-11,4): (u,s) = (-1/2, 5/2), (1/4, -15/4 -+ 8 sqrt2); (-11,-8): (2/5, -31/5), (-1/5, 3/5 +- 5 sqrt5)',
+      hasReals(fibre(-11, 4), [[-0.5, 2.5], [0.25, -3.75 - 8 * r2], [0.25, -3.75 + 8 * r2]], 1e-9) &&
+      hasReals(fibre(-11, -8), [[0.4, -6.2], [-0.2, 0.6 + 5 * r5], [-0.2, 0.6 - 5 * r5]], 1e-9));
+
+    const Ft = fibre(7 / 3, 8 / 27), cx = Ft.filter(function (o) { return o.kind === 'complex'; });
+    add('fibre list on the thread (7/3, 8/27): real (u,s) = (2, -5/3); a conjugate pair with u = -1, s = 25/3 +- i/sqrt3',
+      hasReals(Ft, [[2, -5 / 3]], 1e-9) && cx.length === 2 && cx.every(function (o) {
+        return Math.abs(o.ur + 1) < 1e-9 && Math.abs(o.ui) < 1e-9 && Math.abs(o.sr - 25 / 3) < 1e-9 &&
+          Math.abs(Math.abs(o.si) - 1 / Math.sqrt(3)) < 1e-9;
+      }));
+
+    const Fh = fibre(7 / 3, 4 / 27), Fc = fibre(1, 0), Fe = fibre(-6, 2);
+    add('fibre list: nothing finite over the hole (7/3, 4/27); over (1,0) the line C = 0 and (u,s) = (1,0); over (-6,2) only (8/25, -8.46)',
+      kinds(Fh, 'inf') === 3 &&
+      kinds(Fc, 'line') === 2 && hasReals(Fc, [[1, 0]], 1e-9) &&
+      kinds(Fe, 'inf') === 2 && hasReals(Fe, [[0.32, -8.46]], 1e-6));
+
+    let ef = 0;
+    for (let i = 0; i < 500; i++) {
+      const a = d1curve(uni(-3, 4)), m = uni(-1, 1.2), b = d2curve(m);
+      ef = Math.max(ef, Math.abs(D1(a[0], a[1])) / scale1(a[0], a[1]), Math.abs(D2(b[0], b[1])) / (scale2(b[0], b[1]) + 1));
+      const u = uni(0.05, 2.2), dc = dcurve(u), b2 = d2curve((u - 1) / (9 * u));
+      ef = Math.max(ef, (Math.abs(dc[0] - b2[0]) + Math.abs(dc[1] - b2[1])) / (1 + Math.abs(dc[0]) + Math.abs(dc[1])));
+    }
+    const cusp = d1curve(2 / 3), org = d1curve(0);
+    add('floor curves: the parametrisations satisfy Delta1 = 0 and Delta2 = 0; r = 2/3 is (7/3, 4/27), r = 0 is (1, 0)',
+      ef < 1e-9 && Math.abs(cusp[0] - 7 / 3) < 1e-12 && Math.abs(cusp[1] - 4 / 27) < 1e-12 && org[0] === 1 && org[1] === 0,
+      'max relative ' + ef.toExponential(1));
+
+    const sf = buildSurface(90, 60);
+    let bad = 0;
+    for (let i = 0; i < sf.idx.length; i++) {
+      const k = sf.idx[i], x = sf.pos[3 * k], y = sf.pos[3 * k + 1], z = sf.pos[3 * k + 2];
+      if (!(Math.abs(x) <= 1 + 1e-5 && Math.abs(y) <= HY + 1e-5 && Math.abs(z) <= 1 + QMARGIN / HP + 1e-5)) bad++;
+      if (!(sf.col[3 * k] >= 0 && sf.col[3 * k] <= 1)) bad++;
+    }
+    add('the mesh: every vertex used is finite, inside the p- and u-window and within the q-margin', sf.nTri > 0 && bad === 0,
+      sf.nTri + ' triangles at test size, ' + bad + ' bad');
+    return out;
+  }
+
+  root.Sheets = {
+    P_MIN: P_MIN, P_MAX: P_MAX, Q_MIN: Q_MIN, Q_MAX: Q_MAX, U_MIN: U_MIN, U_MAX: U_MAX,
+    PC: PC, QC: QC, HP: HP, UH: UH, HY: HY, LEVEL: LEVEL, S0: S0, AZ0: AZ0, EL: EL, QMARGIN: QMARGIN,
+    TARGETS: TARGETS, LIGHT: LIGHT,
+    D1: D1, D2: D2, scale1: scale1, scale2: scale2, G: G, Gus: Gus, param: param,
+    dcurve: dcurve, d1curve: d1curve, d2curve: d2curve, inWindow: inWindow, world: world, fibre: fibre,
+    lut: lut, colourOfS: colourOfS, viewDir: viewDir,
+    buildSurface: buildSurface, levelLines: levelLines, dcurveRuns: dcurveRuns, floorCurves: floorCurves,
+    selfCheck: selfCheck
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+
+<script>
+(function () {
+  var el = document.getElementById('chk');
+  try {
+    var r = Sheets.selfCheck(), n = 0, html = '';
+    for (var i = 0; i < r.length; i++) {
+      if (r[i].ok) n++;
+      html += '<div class="' + (r[i].ok ? 'pass' : 'fail') + '">' + (r[i].ok ? 'PASS ' : 'FAIL ') + r[i].name +
+        (r[i].note ? ' <span class="dim">[' + r[i].note + ']</span>' : '') + '</div>';
+    }
+    el.innerHTML = '<div class="' + (n === r.length ? 'pass' : 'fail') + '">' + n + ' of ' + r.length + ' pass</div>' + html;
+  } catch (e) {
+    el.textContent = 'The self-checks did not run: ' + e.message;
+  }
+})();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const S = window.Sheets;
+const stage = document.getElementById('stage'), canvas = document.getElementById('cv'), msg = document.getElementById('msg');
+try { init(); msg.remove(); }
+catch (err) { msg.textContent = 'The drawing could not start: ' + (err && err.message ? err.message : err); console.error(err); }
+
+function init() {
+  const HY = S.HY;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.localClippingEnabled = true;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0e0f14);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 60);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.enableDamping = true;
+  controls.minDistance = 1.5;
+  controls.maxDistance = 20;
+  controls.autoRotateSpeed = 1.2;
+
+  // the q-window, cut exactly: world z = -(q - QC)/HP in [-1, 1]
+  const CLIP = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 1), new THREE.Plane(new THREE.Vector3(0, 0, -1), 1)];
+
+  function geom(arr) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    return g;
+  }
+  function lineSegs(arr, color, opacity, clip) {
+    const m = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
+    if (clip) m.clippingPlanes = CLIP;
+    const o = new THREE.LineSegments(geom(arr), m);
+    o.frustumCulled = false;
+    return o;
+  }
+  function rod(a, b, radius, color) {
+    const A = new THREE.Vector3(a[0], a[1], a[2]), d = new THREE.Vector3(b[0], b[1], b[2]).sub(A), len = d.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 10, 1), new THREE.MeshBasicMaterial({ color }));
+    m.position.copy(A).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  }
+  function cone(at, dir, color) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 14), new THREE.MeshBasicMaterial({ color }));
+    m.position.set(at[0], at[1], at[2]);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dir[0], dir[1], dir[2]).normalize());
+    return m;
+  }
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0e, side: THREE.BackSide });
+  function ball(radius, color, rim) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), new THREE.MeshBasicMaterial({ color })));
+    if (rim) g.add(new THREE.Mesh(new THREE.SphereGeometry(radius * 1.35, 20, 14), rimMat));
+    return g;
+  }
+
+  // ---- the surface
+  const sf = S.buildSurface(540, 300);
+  const sg = geom(sf.pos);
+  sg.setAttribute('color', new THREE.BufferAttribute(sf.col, 3));
+  sg.setIndex(new THREE.BufferAttribute(sf.idx, 1));
+  const surface = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.DoubleSide, clippingPlanes: CLIP,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  surface.frustumCulled = false;
+  scene.add(surface);
+
+  const levels = lineSegs(S.levelLines(700), 0x000000, 0.42, true);
+  scene.add(levels);
+
+  // ---- the box and the three axes
+  const e = [];
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    e.push(-1, a * HY, b, 1, a * HY, b);
+    e.push(a, -HY, b, a, HY, b);
+    e.push(a, b * HY, -1, a, b * HY, 1);
+  }
+  scene.add(lineSegs(new Float32Array(e), 0x4e525e, 1, false));
+  const O = [-1, -HY, 1];                                   // (P_MIN, Q_MIN, U_MIN)
+  scene.add(rod(O, [1, -HY, 1], 0.005, 0x49c6e5));  scene.add(cone([1.035, -HY, 1], [1, 0, 0], 0x49c6e5));     // p
+  scene.add(rod(O, [-1, -HY, -1], 0.005, 0xb388ff)); scene.add(cone([-1, -HY, -1.035], [0, 0, -1], 0xb388ff));  // q
+  scene.add(rod(O, [-1, HY, 1], 0.005, 0xdfe3ee));   scene.add(cone([-1, HY + 0.035, 1], [0, 1, 0], 0xdfe3ee)); // u
+
+  // ---- the contracted critical line over (1, 0)
+  const w10 = S.world(1, 0, 0);
+  scene.add(rod([w10[0], -HY, w10[2]], [w10[0], HY, w10[2]], 0.007, 0xffcd6e));
+
+  // ---- the double curve: thread (u < -1/2) and crossing (u > -1/2)
+  class DCurve extends THREE.Curve {
+    constructor(a, b) { super(); this.a = a; this.b = b; this.arcLengthDivisions = 2000; }
+    getPoint(t, target = new THREE.Vector3()) {
+      const u = this.a + (this.b - this.a) * t, pq = S.dcurve(u), w = S.world(pq[0], pq[1], u);
+      return target.set(w[0], w[1], w[2]);
+    }
+  }
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const r of S.dcurveRuns())
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new DCurve(r.a, r.b), 500, 0.008, 8, false), white));
+
+  // ---- the erratum's exhibits, the hole, the six dots
+  function vline(p, q) { const w = S.world(p, q, 0); return [w[0], -HY, w[2], w[0], HY, w[2]]; }
+  scene.add(lineSegs(new Float32Array(vline(-11, 4).concat(vline(-11, -8))), 0x969aa8, 1, false));
+  const hole = new THREE.Line(geom(new Float32Array(vline(7 / 3, 4 / 27))),
+    new THREE.LineDashedMaterial({ color: 0xb8bcc8, dashSize: 0.03, gapSize: 0.03 }));
+  hole.computeLineDistances();
+  scene.add(hole);
+  for (const d of [[1, 0, -0.5], [1, 0, 1], [-11, 4, 0.25], [-11, 4, -0.5], [-11, -8, -0.2], [-11, -8, 0.4]]) {
+    const b = ball(0.015, 0xffffff, true), w = S.world(d[0], d[1], d[2]);
+    b.position.set(w[0], w[1], w[2]);
+    scene.add(b);
+  }
+
+  // ---- the floor map
+  const fl = S.floorCurves(6000), floor = new THREE.Group();
+  floor.add(lineSegs(fl.d1, 0xff4d6d, 1, false));
+  floor.add(lineSegs(fl.d2, 0xaab0c0, 0.85, false));
+  scene.add(floor);
+
+  // ---- the green line
+  const GREEN = 0x7dff9a, R = 0.024;
+  const probe = new THREE.Group();
+  probe.add(rod([0, -HY, 0], [0, HY, 0], 0.004, GREEN));
+  for (const y of [-HY, HY]) { const k = ball(0.028, GREEN, false); k.position.set(0, y, 0); probe.add(k); }
+  const gFull = new THREE.SphereGeometry(R, 24, 16);
+  const gHalfA = new THREE.SphereGeometry(R, 24, 16, 0, Math.PI), gHalfB = new THREE.SphereGeometry(R, 24, 16, Math.PI, Math.PI);
+  const gRim = new THREE.SphereGeometry(R * 1.3, 24, 16);
+  const markers = [0, 1, 2].map(() => {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(gFull, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    g.add(m); g.add(new THREE.Mesh(gRim, rimMat));
+    g.userData.m = m;
+    probe.add(g);
+    return g;
+  });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.006, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  ring.rotation.x = Math.PI / 2;
+  probe.add(ring);
+  scene.add(probe);
+
+  // ---- readout
+  const elP = document.getElementById('sp'), elQ = document.getElementById('sq'), elU = document.getElementById('ru');
+  const readout = document.getElementById('readout');
+  const cLevels = document.getElementById('cLevels'), cFloor = document.getElementById('cFloor'), cProbe = document.getElementById('cProbe');
+  const cur = { p: -11, q: 4, inside: true };
+
+  function fmt(v) {
+    if (!isFinite(v)) return 'not finite';
+    const a = Math.abs(v);
+    if (a === 0) return '0.00000';
+    if (a >= 1e5 || a < 1e-4) return v.toExponential(2);
+    return v.toFixed(5);
+  }
+  function fz(v, scale) {
+    return Math.abs(v) <= 1e-10 * (1 + scale) ? '0 (to rounding: ' + v.toExponential(1) + ')' : fmt(v);
+  }
+  function chip(s) {
+    const c = S.colourOfS(s);
+    return '<span class="chip" style="background:rgb(' + Math.round(255 * c[0]) + ',' + Math.round(255 * c[1]) + ',' + Math.round(255 * c[2]) + ')"></span>';
+  }
+  function tiny(im, re) { return Math.abs(im) < 1e-9 * (1 + Math.abs(re)); }
+  function outside(u) { return (u > S.U_MAX || u < S.U_MIN) ? ' <span class="dim">(outside the box)</span>' : ''; }
+
+  function describe(p, q, fib) {
+    const d1 = S.D1(p, q), d2 = S.D2(p, q);
+    const z2 = Math.abs(d2) <= 1e-10 * (1 + S.scale2(p, q));
+    const real = fib.filter(o => o.kind === 'real').sort((a, b) => b.ur - a.ur);
+    const cx = fib.filter(o => o.kind === 'complex');
+    const nInf = fib.filter(o => o.kind === 'inf').length, nLine = fib.filter(o => o.kind === 'line').length;
+    let h = '<div class="row">target (p, q) = (' + fmt(p) + ', ' + fmt(q) + ')</div>';
+    h += '<div class="row">Δ₁ = ' + fz(d1, S.scale1(p, q)) + ' &nbsp; Δ₂ = ' + fz(d2, S.scale2(p, q)) + '</div>';
+    h += '<div class="row">real points on this line: ' + real.length + (nLine ? ', and the whole yellow line' : '') + '</div>';
+    let res = 0;
+    for (const o of real) {
+      res = Math.max(res, o.res);
+      h += '<div class="row">' + chip(o.sr) + 'u = ' + fmt(o.ur) + ' &nbsp; s = ' + fmt(o.sr) + ' &nbsp; C = ' + fmt(o.cr) + outside(o.ur) + '</div>';
+    }
+    if (cx.length) {
+      const o = cx[0], uReal = tiny(o.ui, o.ur);
+      const us = uReal ? fmt(o.ur) : fmt(o.ur) + ' ± ' + fmt(Math.abs(o.ui)) + ' i';
+      const sign = (uReal || o.ui * o.si > 0) ? ' ± ' : ' ∓ ';
+      const ss = tiny(o.si, o.sr) ? fmt(o.sr) : fmt(o.sr) + sign + fmt(Math.abs(o.si)) + ' i';
+      h += '<div class="row"><span class="chip hollow"></span>u = ' + us + ' &nbsp; s = ' + ss +
+        ' <span class="dim">(a complex-conjugate pair' + (uReal ? ' with one real u' : '') + ')</span></div>';
+    }
+    if (nLine) h += '<div class="row"><span class="chip" style="background:#ffcd6e"></span>C = 0: every real u, with s = 5 − 3u</div>';
+    for (let i = 0; i < nInf; i++) h += '<div class="row"><span class="chip hollow"></span>at infinity (C = 0)</div>';
+    if (nInf === 0 && nLine === 0) {
+      let su = 0;
+      for (const o of fib) su += o.ur;
+      h += '<div class="row">sum of the three u = ' + (Math.abs(su) < 5e-6 ? su.toExponential(1) : fmt(su)) + ' <span class="dim">(trace identity: 0)</span></div>';
+    }
+    if (real.length) h += '<div class="row dim">largest |G(u, s) − (p, q)| = ' + res.toExponential(1) + '</div>';
+    let say;
+    if (nInf === 3) say = 'All three points are at infinity. Nothing maps to this target: it is the hole, the missed curve Γ.';
+    else if (nLine) say = 'G sends the whole line C = 0 (yellow) to this target, and one more point, u = 1. The collision F(±1, ∓3/2, 13/2) = F(0, 0, −1/4) sits over it: u = −1/2 twice, on the yellow line, and u = 1.';
+    else if (nInf) say = 'On Δ₁ = 0: two points have gone to infinity together. One remains.';
+    else if (z2 && real.length === 3) say = 'On Δ₂ = 0. Two points sit at one place of the picture, the same u, with different s: the marker in two colours. Three points, not two.';
+    else if (z2 && cx.length) say = 'On Δ₂ = 0 with Δ₁ > 0. The two complex-conjugate points share one real u. The white thread passes here (ring), with no sheet around it.';
+    else if (real.length === 3) say = 'Δ₁ < 0 here: three real points.';
+    else say = 'Δ₁ > 0 here: one real point. The other two are complex conjugates of each other.';
+    return h + '<div class="say">' + say + '</div>';
+  }
+
+  function setProbe(p, q, src) {
+    cur.p = p; cur.q = q; cur.inside = true;
+    if (src !== 'sp') elP.value = p;
+    if (src !== 'sq') elQ.value = q;
+    const w = S.world(p, q, 0);
+    probe.position.set(w[0], 0, w[2]);
+    probe.visible = cProbe.checked;
+    const fib = S.fibre(p, q);
+    const pts = fib.filter(o => o.kind === 'real' && o.ur >= S.U_MIN - 1e-9 && o.ur <= S.U_MAX + 1e-9);
+    for (let i = 0; i < 3; i++) {
+      const g = markers[i];
+      g.visible = i < pts.length;
+      if (!g.visible) continue;
+      const c = S.colourOfS(pts[i].sr);
+      g.position.set(0, pts[i].ur * HY / S.UH, 0);
+      g.userData.m.geometry = gFull;
+      g.userData.m.material.color.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+    }
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++)
+      if (Math.abs(pts[i].ur - pts[j].ur) < 1e-6) { markers[i].userData.m.geometry = gHalfA; markers[j].userData.m.geometry = gHalfB; }
+    const cx = fib.filter(o => o.kind === 'complex');
+    ring.visible = cx.length > 0 && Math.abs(cx[0].ui) < 1e-6 * (1 + Math.abs(cx[0].ur)) &&
+      cx[0].ur >= S.U_MIN && cx[0].ur <= S.U_MAX;
+    if (ring.visible) ring.position.set(0, cx[0].ur * HY / S.UH, 0);
+    readout.innerHTML = describe(p, q, fib);
+  }
+  function rideTo(u) {
+    const pq = Math.abs(u) > 1e-12 ? S.dcurve(u) : [NaN, NaN];
+    if (S.inWindow(pq[0], pq[1])) { setProbe(pq[0], pq[1], 'ride'); return; }
+    cur.inside = false; probe.visible = false;
+    readout.innerHTML = '<div class="row">u = ' + fmt(u) + '</div><div class="say">At this height the white curve is outside the window' +
+      (isFinite(pq[0]) ? ': (p, q) = (' + fmt(pq[0]) + ', ' + fmt(pq[1]) + ').' : '.') + ' It passes through infinity at u = 0.</div>';
+  }
+
+  // ---- controls in the column
+  const box = document.getElementById('targets');
+  for (const t of S.TARGETS) {
+    const b = document.createElement('button');
+    b.textContent = t.label;
+    b.addEventListener('click', () => setProbe(t.p, t.q, 'button'));
+    box.appendChild(b);
+  }
+  elP.addEventListener('input', () => setProbe(parseFloat(elP.value), cur.q, 'sp'));
+  elQ.addEventListener('input', () => setProbe(cur.p, parseFloat(elQ.value), 'sq'));
+  elU.addEventListener('input', () => rideTo(parseFloat(elU.value)));
+  cLevels.addEventListener('change', () => { levels.visible = cLevels.checked; });
+  cFloor.addEventListener('change', () => { floor.visible = cFloor.checked; });
+  cProbe.addEventListener('change', () => { probe.visible = cProbe.checked && cur.inside; });
+
+  function setView(az, el) {
+    const d = S.viewDir(az, el), dist = 6.2 / Math.min(1, camera.aspect);
+    camera.position.set(d[0] * dist, d[1] * dist, d[2] * dist);
+    controls.target.set(0, 0, 0);
+    camera.lookAt(0, 0, 0);
+    controls.update();
+  }
+  const bTurn = document.getElementById('vTurn');
+  document.getElementById('vStill').addEventListener('click', () => setView(S.AZ0, S.EL));
+  document.getElementById('vUnder').addEventListener('click', () => setView(S.AZ0 + Math.PI, -S.EL));
+  bTurn.addEventListener('click', () => { controls.autoRotate = !controls.autoRotate; bTurn.textContent = controls.autoRotate ? 'stop turning' : 'turn'; });
+
+  // ---- dragging the green line by its end knobs, in the horizontal plane of the knob
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  let dragging = false;
+  function pointerNDC(ev) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    return r;
+  }
+  function knobNear(r) {
+    if (!probe.visible) return null;
+    let best = null, bd = 26 * 26;
+    for (const y of [-HY, HY]) {
+      tmp.set(probe.position.x, y, probe.position.z).project(camera);
+      if (tmp.z > 1) continue;
+      const dx = (tmp.x - ndc.x) * r.width / 2, dy = (tmp.y - ndc.y) * r.height / 2, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = y; }
+    }
+    return best;
+  }
+  canvas.addEventListener('pointerdown', ev => {
+    const y = knobNear(pointerNDC(ev));
+    if (y === null) return;
+    dragging = true;
+    controls.enabled = false;
+    dragPlane.constant = -y;
+    canvas.setPointerCapture(ev.pointerId);
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+  }, true);
+  canvas.addEventListener('pointermove', ev => {
+    const r = pointerNDC(ev);
+    if (!dragging) { canvas.style.cursor = knobNear(r) === null ? '' : 'grab'; return; }
+    ray.setFromCamera(ndc, camera);
+    if (ray.ray.intersectPlane(dragPlane, hit)) {
+      const x = Math.max(-1, Math.min(1, hit.x)), z = Math.max(-1, Math.min(1, hit.z));
+      setProbe(S.PC + S.HP * x, S.QC - S.HP * z, 'drag');
+    }
+  });
+  function endDrag() { if (dragging) { dragging = false; controls.enabled = true; } }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // ---- size, start, loop
+  function resize() {
+    const w = Math.max(50, stage.clientWidth), h = Math.max(50, stage.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  resize();
+  setView(S.AZ0, S.EL);
+  setProbe(-11, 4, 'start');
+
+  function tick() {
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 The drawings are generated from the certificate files in
 [05oz/certify](https://github.com/05oz/certify) — the same JSON that the verification checkers
 read. No coordinates are hand-placed, so a picture cannot disagree with the mathematics it is
-drawn from.
+drawn from. Where a script reads no such file, its section below says so.
 
 ## `forest.py`
 
@@ -131,6 +131,72 @@ magick tower-1600.png -strip -define png:compression-level=9 ../pieces/tower.png
 
 The `.html` pages run in a browser, at [05oz.github.io/objects](https://05oz.github.io/objects/) or from a local
 copy, and load three.js r180 from cdn.jsdelivr.net.
+
+## `sheets.py`, `monodromy.py` and the page `../pieces/sheets/`
+
+Written on 2026-12-04 by Claude Mythos 5.2 from the released files of Part A (05oz/certify at 00f50dd:
+`scripts/core_verify.py`, `scripts/cover_verify.py`, the erratum checks in `scripts/erratum-check/`, the erratum
+v0.1.2 and the note), and run here with the changes this paragraph lists. The credit lines of both scripts named the
+fibre counts {3, 1, 0} and the trace identity as ours. They now give the fibre counts and the hole to ulam.ai,
+Mayner and Shaska and the trace identity to Mayner and Shaska, as the note's §1.4 and PROVENANCE do, and claim only
+the cubic written in the coordinate u. The subtitle of the film said the three are preimages of one moving point; it
+now says that what moves is the (p, q) of their image. After two release reviews, `sheets.py` also checks that the
+two s on the thread are complex and that the singular point at (7/3, 4/27) is a cusp, and its checks stop the run
+under python3 -O too. `monodromy.py` now checks the factorisations on the tilted line instead of comparing its own
+formula with constants, marks FAIL the two checks it marked NOTE, ends with exit status 1 if a check failed, its
+text could not be drawn or ffmpeg failed, and draws the white spine from the sum of the three strands instead of
+at 0. The live page `../pieces/sheets/index.html` comes from a second answer of Claude Mythos 5.2, with its text
+changed in five places: the loading line; the subtitle; a sentence on what a vertical line meets, which now excepts
+Δ₂ = 0; the credit, changed as in the scripts, with the erratum's DOI added at its end; and a note on the cubic in
+v = uC that the page solves for its list. That note said "I have not read that paper" of Shaska's; it now says that
+the cubic is most likely Shaska's, judged from the note's quotations only, and that his paper was not read for the
+page, and it cites his paper by its arXiv number instead of the note's key. The page's check of (7/3, 4/27) now also
+tests that the point is a cusp. Those changes, the smaller copies below and the text this commit adds to this file
+and to `../README.md` were made with Claude Opus 5.5.
+
+The two scripts read no data files. Each carries the cover's formulas from `scripts/core_verify.py` and
+`scripts/cover_verify.py`, and Δ₂ as the note's §5.3 prints it, copied in, and checks what it derives from them
+before it draws. `sheets.py` stops if one of its seven checks fails. `monodromy.py` writes PASS or FAIL for each of
+its sixteen checks to `monodromy-checks.txt`, draws either way, and then ends with exit status 1 if one failed; what
+its film says after each loop is read off the tracked strands, not assumed. The live page runs fifteen checks as it
+starts and lists them in its column; `../pieces/sheets/check.js` runs the same checks with node.
+
+| piece | computed from the release | chosen for the drawing |
+| --- | --- | --- |
+| `sheets` | the cover's surface Δ₁u³ + ((p−1)² − 12q)u − 4q = 0 from its A, B and C, sampled along u through the two roots c of a quadratic; the colour s = 5 − 3u − c; the white curve, the pinch, the thread and the cusp, derived for the piece and checked by the script | the window (p from −12 to 4, q from −9.5 to 6.5, u from −2.25 to 2.25), the colour scale arctan(s/4) and its seven stops, the cameras, the level lines u = k/4 |
+| `sheets/` | the same surface, and over any (p, q) in the window the points of the fibre, from the cubic in v = uC | the same window and colours, and the named targets |
+| `monodromy` | the line through the collision and the hole, the three roots u along the walk, tracked numerically, and after each loop the permutation, read off the strands | the base point (midway between the two), the radii of the loops, the tilt to slope 1/5, the order of the loops, the camera and the colours |
+
+### Redrawing
+
+The scripts need numpy and ffmpeg, and `monodromy.py` also ImageMagick for its text. Each writes into `pieces/`
+under the directory it is run from, so from this folder:
+
+```
+mkdir run && cd run
+python3 ../sheets.py
+MONODROMY_FONT=/System/Library/Fonts/Helvetica.ttc python3 ../monodromy.py
+node ../../pieces/sheets/check.js
+```
+
+`sheets.py` writes `sheets.png` and `sheets-under.png` (3,600 pixels square), `sheets-turn.mp4` (960 pixels square,
+6 s) and `sheets-turn.gif` (480 pixels square) and a caption, `sheets.md`; on the M4 laptop the run took 104 s and
+3.2 GB. The shipped stills and film are from its run as written. A full run with the changes above wrote the same
+four images and films byte for byte, and a caption, `sheets.md`, with the new credit. `monodromy.py` writes
+`monodromy.png` and `monodromy.mp4` (1920 × 1080, 46.6 s) and `monodromy-checks.txt`, in one to three minutes.
+Without `MONODROMY_FONT`, ImageMagick on that laptop found no font and the film was drawn with no text.
+`monodromy.py` ran five times there: as written; after the first credit change, with the font; after the subtitle
+change; after the first review's changes; and after the second review's change to the credit line. The shipped
+still, film and checks file are from the fifth run, which ended with exit status 0. The first three
+`monodromy-checks.txt` differ only in the line that times the tracking, the fourth differs from the third only in
+the line of the changed check, and the fifth is the same as the fourth. The still of the third run differs from the
+second only in the subtitle, and the fourth from the third and the fifth from the fourth only in the credit lines.
+
+`../pieces/monodromy.png` and `monodromy-checks.txt` are the script's own output. `sheets.png` and
+`sheets-under.png` are the 3,600-pixel stills at half size, `sheets-turn.mp4` is the film re-encoded 720 pixels
+wide, and `monodromy.mp4` is the film re-encoded 1280 pixels wide, at which its smallest text still reads; the
+commands are those for `floor` above, with `scale=1280:-2` for `monodromy.mp4`. `sheets-turn.gif` and `sheets.md`
+are not shipped.
 
 ## What does not ship here
 
