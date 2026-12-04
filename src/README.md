@@ -129,7 +129,8 @@ and the same for `k36_s3` and `k36_s3_axis`; `tower.png` was drawn with
 magick tower-1600.png -strip -define png:compression-level=9 ../pieces/tower.png
 ```
 
-The `.html` pages run in a browser from a local copy and load three.js r180 from cdn.jsdelivr.net.
+The `.html` pages run in a browser, at [05oz.github.io/objects](https://05oz.github.io/objects/) or from a local
+copy, and load three.js r180 from cdn.jsdelivr.net.
 
 ## What does not ship here
 

@@ -12,11 +12,15 @@ computed and what was chosen.
 The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify); the program is
 [halfounce.io](https://halfounce.io).
 
+GitHub shows the `.html` pages here as code. GitHub Pages also serves this repository at
+[05oz.github.io/objects](https://05oz.github.io/objects/), where the pages run and the films play. Clicking the
+still of a piece that has a live page opens it there.
+
 ---
 
 ## Nothing below zero
 
-![floor](pieces/floor.png)
+[![floor](pieces/floor.png)](https://05oz.github.io/objects/pieces/floor.html)
 
 Every energy level of a cluster operator K built from the 16-spin certificate of Part R (`cert_b33m.json`), 65,536
 levels in 12,870 spin multiplets, followed as J′/J runs from 0 to past 1217/2000 and drawn in nine sheets, one for
@@ -26,9 +30,10 @@ below zero either, because K is affine in J′/J and every dimer weight is posit
 exact arithmetic); how K runs away from the wall is a choice of this drawing, not of the note. Right of the wall
 some levels are below zero, and the certificate proves nothing there. The levels are computed in floating point; the
 proof is the certificate.
-Labels: [`pieces/floor.svg`](pieces/floor.svg), which draws them over the still when opened from a local copy · film:
-[`pieces/floor.mp4`](pieces/floor.mp4) · in a browser from a local copy (loads three.js from cdn.jsdelivr.net):
-[`pieces/floor.html`](pieces/floor.html)
+Live in a browser (loads three.js from cdn.jsdelivr.net):
+[05oz.github.io/objects/pieces/floor.html](https://05oz.github.io/objects/pieces/floor.html) · film:
+[`floor.mp4`](https://05oz.github.io/objects/pieces/floor.mp4) · labels over the still:
+[`floor.svg`](https://05oz.github.io/objects/pieces/floor.svg)
 
 Source: [`src/floor.py`](src/floor.py)
 
@@ -38,14 +43,15 @@ Source: [`src/floor.py`](src/floor.py)
 
 ## One codeword at eight sizes
 
-![tower](pieces/tower.png)
+[![tower](pieces/tower.png)](https://05oz.github.io/objects/pieces/tower.html)
 
 The weight-13 codeword W13 of C(E[6],384) from Part P and its reductions modulo x^q + 1 for q = 192, 96, 48, 24,
 12, 6 and 3, stacked on one cone and seen down its axis. Each reduction is a codeword of C(E[6],q); the weight
 stays 13 down to q = 6 and is 9 at q = 3. The script computes and checks the reductions; they are not part of the
 release.
-In a browser from a local copy (loads three.js from cdn.jsdelivr.net): [`pieces/tower.html`](pieces/tower.html), a
-slow dive from size 384 toward size 3 and back; the keys 1 to 8 go to each size.
+Live in a browser (loads three.js from cdn.jsdelivr.net):
+[05oz.github.io/objects/pieces/tower.html](https://05oz.github.io/objects/pieces/tower.html), a slow dive from size
+384 toward size 3 and back; the keys 1 to 8 go to each size.
 
 Source: [`src/tower.py`](src/tower.py) · [`pieces/tower.svg`](pieces/tower.svg)
 
@@ -55,7 +61,7 @@ Source: [`src/tower.py`](src/tower.py) · [`pieces/tower.svg`](pieces/tower.svg)
 
 ## Every chain stops at five
 
-![k36_s3](pieces/k36_s3.png)
+[![k36_s3](pieces/k36_s3.png)](https://05oz.github.io/objects/pieces/k36_s3.html)
 
 The 72 vertices and 1,800 arcs of G72 = Cay(ℤ₂₄ × ℤ₃, S) from Part O, placed on the 3-sphere by two characters
 of the group, the arcs drawn as arcs of great circles and seen by stereographic projection; in the film the sphere
@@ -63,8 +69,8 @@ turns once in a coordinate plane of four-dimensional space. An arc is brighter t
 five vertices contain it. The script counts 39,744 of those; that there is none on six vertices is what Part O's
 checkers verify.
 Viewed along the axis of its three-fold symmetry: [`pieces/k36_s3_axis.png`](pieces/k36_s3_axis.png) · film:
-[`pieces/k36_s3.mp4`](pieces/k36_s3.mp4) · in a browser from a local copy (loads three.js from cdn.jsdelivr.net):
-[`pieces/k36_s3.html`](pieces/k36_s3.html)
+[`k36_s3.mp4`](https://05oz.github.io/objects/pieces/k36_s3.mp4) · live in a browser (loads three.js from
+cdn.jsdelivr.net): [05oz.github.io/objects/pieces/k36_s3.html](https://05oz.github.io/objects/pieces/k36_s3.html)
 
 Source: [`src/k36_s3.py`](src/k36_s3.py)
 
