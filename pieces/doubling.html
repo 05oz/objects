@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>One state at every length</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ccd;font:13px/1.5 -apple-system,Helvetica,Arial,sans-serif;overflow:hidden}
+canvas{display:block}
+#hud{position:fixed;left:16px;top:12px;max-width:470px;pointer-events:none}
+#hud h1{font-size:17px;font-weight:600;margin:0 0 6px;color:#fff}
+#msg{color:#9bd;margin-top:6px}
+#ctl{position:fixed;left:16px;right:16px;bottom:14px;display:flex;gap:12px;align-items:center}
+#ctl input{flex:1;max-width:420px}
+button{background:#111;color:#ddd;border:1px solid #556;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}
+</style></head><body>
+<div id="hud"><h1>One state at every length</h1>
+<div>A periodic chain of L spins in configuration s<sub>1</sub>…s<sub>L</sub> sits at angle 2πk/(2<sup>L</sup>−1),
+k the word read in binary; shifting the chain one site doubles the angle, so all lengths share this circle.
+The stick there is asinh(Tr(A<sup>s<sub>1</sub></sup>⋯A<sup>s<sub>L</sub></sup>)/2<sup>L/2</sup>), up if positive.
+Gold: short chains; cyan: long. Computed in this page from A<sup>0</sup> = [[1,0],[0,−1]], A<sup>1</sup> = [[−2,−1],[1,0]]
+(Part F of github.com/05oz/certify). Drag to turn.</div>
+<div id="msg">computing…</div></div>
+<div id="ctl"><button id="play">add the lengths again</button>
+<input id="len" type="range" min="0" max="1" step="0.01" value="0"><span id="lab"></span>
+<button id="dbl">double every angle</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const A = [[1,0,0,-1],[-2,-1,1,0]];                       // A0, A1, row-major
+const LQ = parseInt(new URLSearchParams(location.search).get('L'), 10);
+const LM = Number.isFinite(LQ) ? Math.max(3, Math.min(20, LQ)) : 18;
+
+// every amplitude, L = 1..LM, exact (integers far below 2^53)
+const amps = [null], chk = {norm:true, even:true, shift:true};
+let M = new Float64Array([1,0,0,1]);
+for (let L = 1; L <= LM; L++) {
+  const n = M.length/4, N = new Float64Array(8*n);
+  for (let k = 0; k < n; k++) {
+    const a = M[4*k], b = M[4*k+1], c = M[4*k+2], d = M[4*k+3];
+    for (let s = 0; s < 2; s++) { const B = A[s], o = 4*(2*k+s);
+      N[o] = a*B[0]+b*B[2]; N[o+1] = a*B[1]+b*B[3]; N[o+2] = c*B[0]+d*B[2]; N[o+3] = c*B[1]+d*B[3]; }
+  }
+  M = N;
+  const m = 2*n, v = new Float64Array(m); let ss = 0;
+  for (let k = 0; k < m; k++) { v[k] = M[4*k]+M[4*k+3]; ss += v[k]*v[k]; if (v[k] % 2 !== 0) chk.even = false; }
+  if (ss !== Math.pow(4, L)) chk.norm = false;
+  for (let k = 0; k < m-1; k++) if (v[k] !== v[(2*k) % (m-1)]) chk.shift = false;
+  amps.push(v);
+}
+M = null;
+let zmax = 0;
+for (let L = 1; L <= LM; L++) { const s = Math.pow(2, -L/2), v = amps[L];
+  for (let k = 0; k < v.length; k++) zmax = Math.max(zmax, Math.asinh(Math.abs(v[k])*s)); }
+const R = 1.7*1.02*zmax, total = Math.pow(2, LM+1) - 2;
+
+// position = (angle/2pi, height, L); the shader puts it on the ring
+const lp = new Float32Array(total*6), pp = new Float32Array(total*3), off = [0, 0];
+let i = 0;
+for (let L = 1; L <= LM; L++) { const s = Math.pow(2, -L/2), v = amps[L], m = v.length;
+  for (let k = 0; k < m; k++, i++) {
+    const th = (k === m-1) ? 1 - 1e-7 : k/(m-1), y = Math.asinh(v[k]*s);
+    lp[6*i] = th; lp[6*i+1] = 0; lp[6*i+2] = L; lp[6*i+3] = th; lp[6*i+4] = y; lp[6*i+5] = L;
+    pp[3*i] = th; pp[3*i+1] = y; pp[3*i+2] = L;
+  }
+  off.push(i);
+}
+
+const renderer = new THREE.WebGLRenderer({antialias:false});
+const pr = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pr);
+document.body.appendChild(renderer.domElement);
+const fl = renderer.extensions.has('EXT_color_buffer_float') && renderer.extensions.has('EXT_float_blend');
+const rt = new THREE.WebGLRenderTarget(4, 4, {type: fl ? THREE.FloatType : THREE.HalfFloatType,
+  minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false});
+
+const U = {uQ:{value:1}, uShow:{value:0}, uR:{value:R}, uLM:{value:LM}, uCap:{value: fl ? 1e30 : 3e4}, uPt:{value:2*pr}};
+const vsh = `
+uniform float uQ, uR, uShow, uLM, uCap, uPt, uW; varying vec3 vC;
+const vec3 P[6] = vec3[6](vec3(1.00,0.72,0.25), vec3(1.00,0.38,0.22), vec3(0.85,0.25,0.65),
+                          vec3(0.50,0.35,1.00), vec3(0.20,0.62,1.00), vec3(0.35,0.95,0.85));
+void main(){
+  float L = position.z, a = position.x*uQ*6.283185307179586;
+  float x = 5.0*(L-1.0)/(uLM-1.0); int j = int(min(floor(x), 4.0));
+  float g = min(exp2(uLM-L), uCap)*clamp(uShow-(L-1.0), 0.0, 1.0);
+  vC = mix(P[j], P[j+1], x-float(j))*g*uW;
+  gl_Position = projectionMatrix*modelViewMatrix*vec4(uR*sin(a), position.y, uR*cos(a), 1.0);
+  gl_PointSize = uPt;
+}`;
+const fsh = `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }`;
+const mk = w => new THREE.ShaderMaterial({uniforms:{...U, uW:{value:w}}, vertexShader:vsh, fragmentShader:fsh,
+  blending:THREE.AdditiveBlending, depthTest:false, depthWrite:false, transparent:true});
+const gl_ = new THREE.BufferGeometry(); gl_.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+const gp_ = new THREE.BufferGeometry(); gp_.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+const lines = new THREE.LineSegments(gl_, mk(1)), tips = new THREE.Points(gp_, mk(3));
+lines.frustumCulled = tips.frustumCulled = false;
+const scene = new THREE.Scene(); scene.add(lines, tips);
+
+const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 1000);
+const el = 40*Math.PI/180;
+camera.position.set(0, 6*R*Math.sin(el), 6*R*Math.cos(el));
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+
+// brightness: log of the summed weight in the brightest channel, hue kept (as in the still)
+const post = new THREE.ShaderMaterial({uniforms:{tD:{value:rt.texture}, uV:{value:Math.pow(2, LM-2)}},
+  vertexShader:`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader:`uniform sampler2D tD; uniform float uV; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(tD, vUv).rgb; float l = max(c.r, max(c.g, c.b));
+      float d = clamp(log(1.0+4.0*l)/log(1.0+4.0*uV), 0.0, 1.0);
+      gl_FragColor = vec4(l > 0.0 ? c/l*pow(d, 1.0/1.3) : vec3(0.0), 1.0); }`,
+  depthTest:false, depthWrite:false});
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); quad.frustumCulled = false;
+const pscene = new THREE.Scene(); pscene.add(quad); const pcam = new THREE.Camera();
+
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); rt.setSize(Math.round(w*pr), Math.round(h*pr));
+  camera.aspect = w/h; camera.fov = w >= h ? 24 : 24*h/w; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const yes = b => b ? 'yes' : 'NO';
+document.getElementById('msg').textContent = total.toLocaleString() + ' amplitudes, L = 1…' + LM +
+  ' (add ?L=20 to the address for more). Checked in this page: squares add to 4^L at each length: ' + yes(chk.norm) +
+  '; every amplitude even: ' + yes(chk.even) + '; unchanged when the angle is doubled: ' + yes(chk.shift) + '.';
+const slider = document.getElementById('len'), lab = document.getElementById('lab');
+slider.max = LM;
+let show = 0, playing = true, dbl = -1, last = performance.now();
+slider.oninput = () => { show = parseFloat(slider.value); playing = false; };
+document.getElementById('play').onclick = () => { show = 0; playing = true; };
+document.getElementById('dbl').onclick = () => { if (dbl < 0) dbl = 0; };
+
+function frame(now){
+  const dt = Math.min(0.1, (now-last)/1000); last = now;
+  if (playing) { show += dt/0.6; if (show >= LM) { show = LM; playing = false; } slider.value = show; }
+  if (dbl >= 0) { dbl += dt; const x = Math.min(dbl/8, 1); U.uQ.value = 1 + x*x*(3-2*x);
+    if (dbl > 9.5) { U.uQ.value = 1; dbl = -1; } }       // at 2 the picture is the one at 1
+  controls.autoRotate = dbl < 0;
+  U.uShow.value = show;
+  const n = off[Math.min(LM, Math.ceil(show)) + 1];
+  gl_.setDrawRange(0, 2*n); gp_.setDrawRange(0, n);
+  lab.textContent = 'lengths 1–' + Math.min(LM, Math.ceil(show)) + ' · ' + n.toLocaleString() + ' words';
+  controls.update();
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(pscene, pcam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

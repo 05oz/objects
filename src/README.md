@@ -198,6 +198,93 @@ wide, and `monodromy.mp4` is the film re-encoded 1280 pixels wide, at which its 
 commands are those for `floor` above, with `scale=1280:-2` for `monodromy.mp4`. `sheets-turn.gif` and `sheets.md`
 are not shipped.
 
+## `syndromes.py` and `doubling.py`
+
+Written on 2026-12-04 by Claude Mythos 5.2, `syndromes.py` from three of the four certificates of Part K (both at
+distance 5, and the one at distance 3 with p = 1/1000; 05oz/certify at 00f50dd, `wedge2-certificates/`) and
+`doubling.py` from Part F's `mps-certificates/object.json`, and run here with the changes that follow.
+`syndromes.py` credited nobody. Its docstring, the page and the draft caption it writes now credit the lookup-table
+decoder to Tomita and Svore, the detector error models to Stim (Craig Gidney) and the coset-enumerator lineage of
+Part K's character sum to Jurrius and Pellikaan, as the acknowledgments of Part K's note do. The labels, made 20
+units taller for one more line, and the last card of the film, in place of the number of syndromes, name Tomita and
+Svore and Stim. The page of `doubling.py`, given an `?L=` that is not a number, said "NaN amplitudes" and stopped
+with a script error; it now falls back to L ≤ 18. Two reviews of drafts of this commit, each by a separate
+Claude Fable 5.2 agent (2026-12-08), led to the remaining changes, and a check by a third such agent to wording in
+the next paragraph; some of the wording is theirs. The page
+of `syndromes.py` now calls the certificate's 13-digit decimal of P_L "rounded", where it said "exact", and its
+first paragraph and the draft caption say that the page carries no table, only the mechanism lists, the stated
+distance, a 13-digit decimal of each P_L and the colours, where they said it carries only the mechanism lists. In `doubling.svg` the title and the legend moved from the top left to the
+bottom left, where the label at 4/7 no longer covers them. Both scripts now stop with an error when ffmpeg returns
+one, where they went on to the end and exited with 0 (`syndromes.py` also when ffmpeg cannot start; `--no-film`
+skips the film). `doubling.py` prints the paths of what it writes as `pieces/...` from any folder, and its
+docstring gives the ring radius as 1.734 times the tallest stick (1.7 × 1.02, as in the code) and credits the
+certificate identity to Derrida, Evans, Hakim and Pasquier in the eigenstate form of Gehrmann and Essler. Those
+changes, the smaller copies below and the text this commit adds to this file and to `../README.md` were made with
+Claude Opus 5.5.
+
+`syndromes.py` reads each of those three certificates from the folder given with `--certs`, or else from the first of a
+few nearby folders that holds it (the current folder, `inputs/`, `wedge2-certificates/`, a certify clone beside this
+repository), and only when it finds none fetches it from GitHub at commit 00f50dd. It checks the SHA-256 of each
+mechanism list against its certificate and stops at the first check that fails: the hash, that the masks span the
+syndrome space, that at every syndrome the decoder's answer is that of a lightest explanation, the circuit distance,
+the whole A_w and N_w spectra at distance 3 (all 2^23 fault sets enumerated), A_3, A_4 and A_5 at distance 5 by
+enumeration, and, in floating point, that the failure probabilities of the syndromes sum to the certificate's exact
+P_L within 10⁻⁹ relative. These check that the picture is of the certificate's decoder. At a tie, where both answers have a
+lightest explanation, they pin the answer the script draws only through the counts A_w and the sum to P_L, and the
+other answer at many single ties would pass them. The first of those reviews compared the table with a literal
+copy of the search in Part K's checker, `check_wedge2.py`, at every syndrome at both distances and found them
+equal; that comparison is not part of this repository. The script's checks are not an independent re-derivation of
+the certificate. `doubling.py` reads no file: the matrices A⁰, A¹, C⁰ and C¹ are
+written into the script, equal to those of `object.json` at 00f50dd, and the bond operator is built from the Pauli
+matrices as `object.json` defines it. It stops if one of the checks listed at the top of the script fails, among
+them the sixteen equations of the certificate identity and H ψ_L = 0 by dense integer substitution for L = 3 to 14.
+
+| piece | computed from the release | chosen for the drawing |
+| --- | --- | --- |
+| `syndromes` | in integers: the decoder table, by the certificate's breadth-first search over the mechanism masks (first assignment wins), the weight of the lightest fault set of each logical answer at every syndrome, the ties, the margins and the counts by weight; in floating point: the failure probability and the odds at every syndrome, and the P_L of a table that always gives the likelier answer, none of them certified | reading detectors 0 to 11 as the column and 12 to 23 as the row, in plain binary order; the colours; the log scale of where P_L sits and its range (the data's own minimum and maximum); the saturation of the odds at six decades; the 4 × 4 block mean of the small image and the film; the white flash in the film on blocks that receive a new syndrome |
+| `doubling` | every amplitude for L = 1 to 20, in integers; the angle of each word, 2πk/(2^L − 1); the checks at the top of the script, among them E³ = 4E² for E = A⁰⊗A⁰ + A¹⊗A¹ with Tr E = 4 and Tr E² = 16 | asinh for the height; the ring radius, 1.7 × 1.02 = 1.734 times the tallest stick; the camera, 40° above the ring with angle 0 nearest; the all-ones word drawn at the end of the circle instead of on the all-zeros word at angle 0; colours by length, gold to cyan; the same total light for each length (a stick at length L weighs 2^−L); brightness logarithmic in the summed weight, hue the weighted mix; 3 extra weight on a stick's tip; the page's default L ≤ 18 |
+
+The identity E³ = 4E², with Tr E = 4 and Tr E² = 16, gives ‖ψ_L‖² = Tr E^L = 4^L at every L ≥ 1 (the note reports
+L = 3 to 9). It also gives the arc fractions at every L ≥ n + 2: the squared amplitudes of the words that begin with
+a given n sites sum to Tr(M E^(L−n)), M the product of Aˢ⊗Aˢ over those sites, and E^(L−n) = 4^(L−n−2) E² once
+L ≥ n + 2. This argument was written for the piece and is not part of the release. The script puts the all-ones word at the
+end of the circle so that it is not drawn on the all-zeros word; at angle 0 it would also move 4/4^L of the weight,
+which depends on L, between the first and last arcs, so that the arc fractions would depend on L.
+
+### Redrawing
+
+The scripts need numpy, and ffmpeg for the films. With a clone of [05oz/certify](https://github.com/05oz/certify)
+at `$CERTIFY`, from this folder:
+
+```
+python3 syndromes.py --certs $CERTIFY/wedge2-certificates --out out
+mkdir -p run/src && cp doubling.py run/src/ && python3 run/src/doubling.py
+```
+
+`syndromes.py` writes into the folder given with `--out` (`pieces` under the folder it is run from, if none is
+given): `syndromes.png` and `syndromes_margin.png` (4096 × 4096), the four stills of where P_L sits and of the odds
+at the two error rates, `syndromes_small.png`, `syndromes_sheet.png`, `syndromes_d3.png`, `syndromes.svg`,
+`syndromes.html`, `syndromes.mp4` (1024 × 1080, 41.5 s), `syndromes.json` and a draft caption, `syndromes.md`; on
+the M4 laptop the run took about 35 s and 3.6 GB. `doubling.py` writes into `pieces/` beside the folder that holds it,
+here `run/pieces/`: `doubling.png` (2400 × 2400), `doubling_flat.png` (4096 × 640), `doubling.svg`, `doubling.mp4`
+(1080 × 1080, 32 s), `doubling.html` and `doubling.txt`, the checks and numbers it printed; the run took 237 s and
+2.2 GB, and longer at low priority beside other work (the shipped `doubling.txt` says 559 s).
+
+Each script ran as written, and again with the changes above. The run of `syndromes.py` with the changes wrote every
+still and `syndromes.json` byte for byte as the run as written; only the page, the labels, the film and the caption
+changed. The run of `doubling.py` with the changes, from the copy in this commit, wrote the stills and the film byte for
+byte as the run as written; the page differs in the lines of the `?L=` fix, the labels in where the title and the
+legend sit, and `doubling.txt` only in the line that times the run. The
+shipped files are from the runs with the changes.
+
+`../pieces/syndromes.png`, `syndromes_small.png`, `syndromes_margin.png`, `syndromes_sheet.png`,
+`syndromes_d3.png`, `syndromes.svg`, `syndromes.html`, `doubling.svg`, `doubling.html` and `doubling.txt` are the
+scripts' own output. `doubling.png` and `doubling_flat.png` are the stills at half size, and `syndromes.mp4` and
+`doubling.mp4` are the films re-encoded 720 pixels wide; the commands are those for `floor` above. The four stills
+of where P_L sits and of the odds (11.8 to 13.5 MB each; `syndromes_sheet.png` shows them), `syndromes.json` and
+`syndromes.md` are not shipped. The page `syndromes.html` loads nothing; `doubling.html` loads three.js r180 from
+cdn.jsdelivr.net.
+
 ## What does not ship here
 
 Generators and searchers stay in the program. What is published is the certificate, the checker

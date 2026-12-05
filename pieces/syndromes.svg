@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1256" font-family="Menlo,Consolas,monospace" font-size="13" fill="#cfd3dc">
+<rect width="1024" height="1256" fill="#07080c"/>
+<image href="syndromes_small.png" x="0" y="0" width="1024" height="1024"/>
+<text x="12" y="1050" font-size="16" fill="#ffffff">Every syndrome, once</text>
+<text x="12" y="1070">The distance-5 lookup decoder of Part K: 16,777,216 syndromes; each pixel here is the mean of 16.</text>
+<text x="12" y="1088">x: detectors 0 to 11 as a binary number. y: detectors 12 to 23. Syndrome 0 is the top left corner.</text>
+<text x="12" y="1118" fill="#9aa1ae">weight of the lightest explanation</text>
+<text x="14.0" y="1136" font-size="11">0</text>
+<rect x="12.0" y="1142" width="74.9" height="16" fill="rgb(236,246,255)"/>
+<rect x="12.0" y="1160" width="74.9" height="16" fill="rgb(255,250,214)"/>
+<text x="14.0" y="1190" font-size="8">1</text>
+<text x="14.0" y="1202" font-size="8" fill="#f0b060">0</text>
+<text x="90.9" y="1136" font-size="11">1</text>
+<rect x="88.9" y="1142" width="74.9" height="16" fill="rgb(210,232,251)"/>
+<rect x="88.9" y="1160" width="74.9" height="16" fill="rgb(254,236,185)"/>
+<text x="90.9" y="1190" font-size="8">77</text>
+<text x="90.9" y="1202" font-size="8" fill="#f0b060">0</text>
+<text x="167.8" y="1136" font-size="11">2</text>
+<rect x="165.8" y="1142" width="74.9" height="16" fill="rgb(184,218,246)"/>
+<rect x="165.8" y="1160" width="74.9" height="16" fill="rgb(254,223,157)"/>
+<text x="167.8" y="1190" font-size="8">2478</text>
+<text x="167.8" y="1202" font-size="8" fill="#f0b060">0</text>
+<text x="244.8" y="1136" font-size="11">3</text>
+<rect x="242.8" y="1142" width="74.9" height="16" fill="rgb(158,204,242)"/>
+<rect x="242.8" y="1160" width="74.9" height="16" fill="rgb(253,209,128)"/>
+<text x="244.8" y="1190" font-size="8">41583</text>
+<text x="244.8" y="1202" font-size="8" fill="#f0b060">1162</text>
+<text x="321.7" y="1136" font-size="11">4</text>
+<rect x="319.7" y="1142" width="74.9" height="16" fill="rgb(132,190,238)"/>
+<rect x="319.7" y="1160" width="74.9" height="16" fill="rgb(253,195,100)"/>
+<text x="321.7" y="1190" font-size="8">379020</text>
+<text x="321.7" y="1202" font-size="8" fill="#f0b060">39451</text>
+<text x="398.6" y="1136" font-size="11">5</text>
+<rect x="396.6" y="1142" width="74.9" height="16" fill="rgb(106,176,234)"/>
+<rect x="396.6" y="1160" width="74.9" height="16" fill="rgb(252,181,71)"/>
+<text x="398.6" y="1190" font-size="8">1843854</text>
+<text x="398.6" y="1202" font-size="8" fill="#f0b060">433042</text>
+<text x="475.5" y="1136" font-size="11">6</text>
+<rect x="473.5" y="1142" width="74.9" height="16" fill="rgb(87,156,222)"/>
+<rect x="473.5" y="1160" width="74.9" height="16" fill="rgb(247,161,57)"/>
+<text x="475.5" y="1190" font-size="8">4627254</text>
+<text x="475.5" y="1202" font-size="8" fill="#f0b060">1825502</text>
+<text x="552.5" y="1136" font-size="11">7</text>
+<rect x="550.5" y="1142" width="74.9" height="16" fill="rgb(73,133,205)"/>
+<rect x="550.5" y="1160" width="74.9" height="16" fill="rgb(238,136,52)"/>
+<text x="552.5" y="1190" font-size="8">5712686</text>
+<text x="552.5" y="1202" font-size="8" fill="#f0b060">3115706</text>
+<text x="629.4" y="1136" font-size="11">8</text>
+<rect x="627.4" y="1142" width="74.9" height="16" fill="rgb(59,111,187)"/>
+<rect x="627.4" y="1160" width="74.9" height="16" fill="rgb(228,112,48)"/>
+<text x="629.4" y="1190" font-size="8">3268071</text>
+<text x="629.4" y="1202" font-size="8" fill="#f0b060">2145613</text>
+<text x="706.3" y="1136" font-size="11">9</text>
+<rect x="704.3" y="1142" width="74.9" height="16" fill="rgb(45,88,170)"/>
+<rect x="704.3" y="1160" width="74.9" height="16" fill="rgb(219,87,43)"/>
+<text x="706.3" y="1190" font-size="8">814125</text>
+<text x="706.3" y="1202" font-size="8" fill="#f0b060">599738</text>
+<text x="783.2" y="1136" font-size="11">10</text>
+<rect x="781.2" y="1142" width="74.9" height="16" fill="rgb(33,66,147)"/>
+<rect x="781.2" y="1160" width="74.9" height="16" fill="rgb(198,64,38)"/>
+<text x="783.2" y="1190" font-size="8">84780</text>
+<text x="783.2" y="1202" font-size="8" fill="#f0b060">68673</text>
+<text x="860.2" y="1136" font-size="11">11</text>
+<rect x="858.2" y="1142" width="74.9" height="16" fill="rgb(24,46,116)"/>
+<rect x="858.2" y="1160" width="74.9" height="16" fill="rgb(159,43,34)"/>
+<text x="860.2" y="1190" font-size="8">3258</text>
+<text x="860.2" y="1202" font-size="8" fill="#f0b060">2896</text>
+<text x="937.1" y="1136" font-size="11">12</text>
+<rect x="935.1" y="1142" width="74.9" height="16" fill="rgb(16,26,84)"/>
+<rect x="935.1" y="1160" width="74.9" height="16" fill="rgb(120,22,30)"/>
+<text x="937.1" y="1190" font-size="8">29</text>
+<text x="937.1" y="1202" font-size="8" fill="#f0b060">28</text>
+<text x="12" y="1224" fill="#9aa1ae">upper row: one answer is lighter; lower row: tie, the search order decides. Counts: syndromes, of which ties (8,231,811 in all).</text>
+<text x="12" y="1246" fill="#9aa1ae">The lookup-table decoder is Tomita and Svore's; the detector error models were produced with Stim (Craig Gidney).</text>
+</svg>

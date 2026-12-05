@@ -10,7 +10,11 @@ The two pieces from Part A are the exception: the object they draw, the 3:1 cove
 found and first described by others, whom each entry credits. Ours in them is only the cubic written in the
 coordinate u.
 
-The pieces from Parts A, R, P and O also contain choices (colours, cameras, spacing, a route); `src/README.md`
+Part K's piece is a second exception: the decoder it draws is Tomita and Svore's lookup-table decoder, on detector
+error models made with Stim. What Part K certified about it, for those models, is its exact logical error probability,
+its circuit distance and the number of its uncorrectable fault sets of every weight.
+
+The pieces from Parts A, R, P, O, K and F also contain choices (colours, cameras, spacing, a route); `src/README.md`
 lists what was computed and what was chosen.
 
 The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify); the program is
@@ -19,6 +23,83 @@ The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify)
 GitHub shows the `.html` pages here as code. GitHub Pages also serves this repository at
 [05oz.github.io/objects](https://05oz.github.io/objects/), where the pages run and the films play. Clicking the
 still of a piece that has a live page opens it there.
+
+---
+
+## Every syndrome, once
+
+[![syndromes](pieces/syndromes_small.png)](https://05oz.github.io/objects/pieces/syndromes.html)
+
+The whole lookup-table decoder of Part K for one round of the rotated surface code of distance 5 under circuit-level
+depolarizing noise, as a detector error model with 24 detectors and 77 fault mechanisms: 16,777,216 syndromes, one
+pixel each in [`pieces/syndromes.png`](pieces/syndromes.png) (4096 × 4096; the image above is the mean of 4 × 4 blocks). A
+syndrome's column is detectors 0 to 11 read as a binary number, and its row is detectors 12 to 23. Blue, light to
+dark, is the number of faults in the lightest fault set that explains the syndrome, from 0 to 12. A warm colour
+marks the 8,231,811 syndromes (49.07 percent) at which the lightest explanations of the two logical answers weigh
+the same, so that the answer is set by the order of the decoder's search. The script rebuilds the table by the
+certificate's breadth-first search, in integers; the table gives circuit distance 5, and by enumeration the numbers
+of uncorrectable fault sets of 3, 4 and 5 faults are 2,728, 154,394 and 4,057,999, all as the certificate states.
+The rest is floating point. At both error rates p the failure probabilities of the syndromes sum to Part K's exact
+logical error probability P_L (of that model, not of the physical circuit) within 2 × 10⁻¹⁵ relative. At p = 1/1000 half of P_L sits on 351 syndromes and 90
+percent on 1,359, and the ties carry 61.38 percent of it; at 3,743,169 syndromes the table gives the less likely of
+the two answers, and a table that always gave the likelier one would have P_L about 2.00 × 10⁻⁵, against the
+certified 2.61 × 10⁻⁵. At p = 1/100 the same figures are 3,564 and 152,586 syndromes, 55.60 percent, 4,009,906
+syndromes, and about 1.39 × 10⁻² against 1.73 × 10⁻². Of the figures in this entry, the certificate
+states the size of the model (24 detectors, 77 mechanisms), the two error rates, the distance, the three counts of
+uncorrectable fault sets and P_L. The weights, the ties and the margins are this script's integer computation,
+and the sums, shares and syndrome counts at each p and the two figures for a table that gives the likelier answer are
+its floating point; none of these is certified or part of the release. The proof is the certificate. The lookup-table decoder is Tomita
+and Svore's (Phys. Rev. A 90 (2014), 062320); the detector error models were produced with Stim (Craig Gidney),
+used as an untrusted generator; the character sum by which Part K computes the exact P_L has a classical
+coset-enumerator lineage (Jurrius and Pellikaan).
+How many more faults the other answer needs, 0 to 5: [`pieces/syndromes_margin.png`](pieces/syndromes_margin.png)
+· all six layers on one sheet, with where P_L sits and the odds that the table is right, at both p:
+[`pieces/syndromes_sheet.png`](pieces/syndromes_sheet.png) · distance 3, 256 syndromes:
+[`pieces/syndromes_d3.png`](pieces/syndromes_d3.png) · labels over the image:
+[`syndromes.svg`](https://05oz.github.io/objects/pieces/syndromes.svg) · film, 41.5 s:
+[`syndromes.mp4`](https://05oz.github.io/objects/pieces/syndromes.mp4) · live in a browser, with nothing to load:
+[05oz.github.io/objects/pieces/syndromes.html](https://05oz.github.io/objects/pieces/syndromes.html), which carries
+no table, only the certificates' mechanism lists, their stated distance, a 13-digit decimal of each P_L and the
+colours, builds the table itself and reads out the syndrome under the pointer
+
+Source: [`src/syndromes.py`](src/syndromes.py)
+
+`doi:10.5281/zenodo.21898343`
+
+---
+
+## One state at every length
+
+[![doubling](pieces/doubling.png)](https://05oz.github.io/objects/pieces/doubling.html)
+
+Every amplitude of the matrix-product state of Part F at every chain length from 1 to 20: 2,097,150 integers, each
+the trace of a product of the two 2 × 2 matrices in `object.json`. A configuration of a periodic chain of L sites,
+read as a binary number k, stands at angle 2πk/(2^L − 1). Shifting the chain by one site doubles the angle, so all
+lengths share one circle, and the state's translation symmetry says the picture is unchanged when every angle is
+doubled. The film adds one length at a time, then doubles every angle: the ring is stretched to twice round and
+lands on itself. The stick at a configuration is asinh(amplitude / 2^(L/2)), up if positive, down if negative.
+The script checks in integers, at every length up to 20, that the squares at length L add to 4^L, so the scaled
+amplitudes have mean square exactly 1, and that every amplitude is even; and, for n up to 10, that the total
+squared amplitude on an arc between neighbouring multiples of 2π/2ⁿ is the same fraction of 4^L at every length
+from n + 2 to 20, with the all-ones word counted at the end of the circle, where the picture draws it. That the sums hold at every length, and the arc fractions at every length from n + 2 on, follows
+from identities the script checks, E³ = 4E², Tr E = 4 and Tr E² = 16 for E = A⁰⊗A⁰ + A¹⊗A¹; this was derived for
+the piece and is not part of the release (`src/README.md`). That the state has zero energy at every length from 3 on is the note's theorem;
+nothing in the picture shows energy. The state, its Hamiltonian H = −Σᵢ (I + Xᵢ)(Xᵢ₊₁ + Zᵢ₊₁) and the integer
+certificate are Part F's; what Part F offers as new is that pair, with its integer certificate and its entanglement
+facts, and only as far as a finite literature sweep made on 2026-08-06 can support. The certificate technique is not
+ours: it is the matrix-product-ansatz mechanism of Derrida, Evans, Hakim and Pasquier (1993), in the eigenstate form
+of Gehrmann and Essler (arXiv:2605.03020, Eq. (10)), and Garre Rubio, Molnár, Schuch and Verstraete
+(arXiv:2603.28349) show that a certificate of this form exists for any injective MPS eigenstate.
+Labels over the still: [`doubling.svg`](https://05oz.github.io/objects/pieces/doubling.svg) · the ring unrolled:
+[`pieces/doubling_flat.png`](pieces/doubling_flat.png) · film, 32 s:
+[`doubling.mp4`](https://05oz.github.io/objects/pieces/doubling.mp4) · live in a browser (loads three.js from
+cdn.jsdelivr.net): [05oz.github.io/objects/pieces/doubling.html](https://05oz.github.io/objects/pieces/doubling.html),
+which computes the amplitudes up to length 18 from the two matrices (`?L=20` for all 20) · the checks and numbers
+its run printed: [`pieces/doubling.txt`](pieces/doubling.txt)
+
+Source: [`src/doubling.py`](src/doubling.py)
+
+`doi:10.5281/zenodo.21832028`
 
 ---
 
@@ -319,11 +400,11 @@ Source: [`pieces/circulant_k63.svg`](pieces/circulant_k63.svg)
 ## Licence
 
 Images: CC BY 4.0, full text in [`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt) — use them,
-credit *Half Ounce Research* and the DOI recorded with the piece. The films, the `.html` pages and
-`pieces/monodromy-checks.txt` in `pieces/` are under the same licence.
+credit *Half Ounce Research* and the DOI recorded with the piece. The films, the `.html` pages,
+`pieces/monodromy-checks.txt` and `pieces/doubling.txt` in `pieces/` are under the same licence.
 Source code in `src/`: Apache-2.0, full text in
 [`LICENSE-Apache-2.0.txt`](LICENSE-Apache-2.0.txt). The JavaScript inside the `.html` pages and in
-`pieces/sheets/check.js` is also under Apache-2.0, like the code in `src/`. The pages load three.js (MIT) from
-cdn.jsdelivr.net; it is not part of this repository.
+`pieces/sheets/check.js` is also under Apache-2.0, like the code in `src/`. The pages that use three.js (MIT)
+load it from cdn.jsdelivr.net; it is not part of this repository.
 
 The objects themselves belong to nobody.

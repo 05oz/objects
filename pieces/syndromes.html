@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every syndrome, once</title>
+<style>
+html,body{margin:0;height:100%;background:#07080c;color:#cfd3dc;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+#wrap{display:flex;height:100%}
+#view{flex:1;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;min-width:0}
+#cv{position:absolute;left:0;top:0;transform-origin:0 0}
+#side{width:370px;box-sizing:border-box;padding:14px 16px;overflow:auto;border-left:1px solid #20242e}
+h1{font-size:15px;margin:0 0 6px;color:#fff;font-weight:600}
+p{margin:6px 0;color:#9aa1ae}b{color:#e8eaf0;font-weight:600}
+label{display:block;margin:2px 0;cursor:pointer}
+select,button{font:inherit;color:#e8eaf0;background:#141821;border:1px solid #2a3040;border-radius:3px;padding:2px 6px}
+input[type=range]{width:100%}
+hr{border:0;border-top:1px solid #20242e;margin:10px 0}
+pre{margin:0;white-space:pre-wrap;color:#cfd3dc;font:inherit}
+#status,#note{color:#f0b060}#status{min-height:1.5em}
+@media(max-width:800px){#wrap{flex-direction:column}#side{width:auto;height:46%;border-left:0;border-top:1px solid #20242e}}
+</style></head><body>
+<div id="wrap"><div id="view"><canvas id="cv" width="16" height="16"></canvas></div>
+<div id="side">
+<h1>Every syndrome, once</h1>
+<p>The lookup decoder of Part K of <b>05oz/certify</b>, whole: one pixel for each syndrome. Column: the first half
+of the detectors read as a binary number; row: the second half. This page carries no table, only the certificates'
+mechanism lists, their stated distance, a 13-digit decimal of each P_L and the colours, and builds the table here,
+by the certificate's breadth-first search. Scroll to zoom, drag to move, point at a
+pixel to read it. The probabilities are floating point; the proof is the certificate.</p>
+<p>The lookup-table decoder is Tomita and Svore's (Phys. Rev. A 90, 062320, 2014). The detector error models were
+produced with Stim (Craig Gidney). Part K's exact P_L comes from a character sum with a classical coset-enumerator
+lineage (Jurrius and Pellikaan).</p>
+<div id="note"></div><div id="status"></div>
+<p>table <select id="code"></select></p>
+<label><input type="radio" name="layer" value="weight" checked> weight of the lightest explanation (blue); warm = tie</label>
+<label><input type="radio" name="layer" value="margin"> margin: extra faults the other answer needs (bright = 0)</label>
+<label><input type="radio" name="layer" value="where"> where P_L sits (log scale)</label>
+<label><input type="radio" name="layer" value="odds"> odds the table is right (blue) or wrong (red)</label>
+<p>p <select id="psel"></select></p>
+<p>weights up to <b id="wlab"></b> <button id="play">fill in by weight</button>
+<input id="wmax" type="range" min="0" max="1" value="1"></p>
+<hr><pre id="stats"></pre><hr><pre id="info">point at a syndrome</pre>
+</div></div>
+<script>
+"use strict";
+const DATA={"codes": {"d5": {"label": "distance 5 (16,777,216 syndromes)", "n": 24, "dist": 5, "dets": [2, 4, 5, 9, 10, 20, 24, 32, 40, 64, 80, 144, 160, 320, 384, 512, 640, 1024, 1280, 2304, 2560, 4097, 4100, 4104, 4112, 8192, 8194, 8200, 8224, 16384, 16388, 16400, 16448, 20480, 32776, 32784, 32800, 32896, 36864, 40960, 65552, 65600, 65664, 65792, 81920, 98304, 131072, 131104, 131200, 131584, 163840, 262144, 262208, 262400, 263168, 327680, 524416, 524544, 524800, 526336, 589824, 655360, 1048832, 1049600, 1050624, 1310720, 1572864, 2097152, 2097664, 2099200, 2621440, 4194304, 4195328, 5242880, 8390656, 9437184, 10485760], "obs": [0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], "palw": [[236, 246, 255], [210, 232, 251], [184, 218, 246], [158, 204, 242], [132, 190, 238], [106, 176, 234], [87, 156, 222], [73, 133, 205], [59, 111, 187], [45, 88, 170], [33, 66, 147], [24, 46, 116], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [255, 250, 214], [254, 236, 185], [254, 223, 157], [253, 209, 128], [253, 195, 100], [252, 181, 71], [247, 161, 57], [238, 136, 52], [228, 112, 48], [219, 87, 43], [198, 64, 38], [159, 43, 34], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30]], "palm": [[252, 255, 166], [246, 160, 61], [206, 87, 58], [142, 38, 98], [64, 18, 107], [19, 5, 37]], "ps": [{"label": "1/1000", "p": [0.001931182734310662, 0.004912784898310881, 0.001931182734310662, 0.001931182734310662, 0.001931182734310662, 0.001931182734310662, 0.0027278802947788925, 0.004648526958436468, 0.001931182734310662, 0.005176901863013952, 0.0027278802947788925, 0.001931182734310662, 0.0027278802947788925, 0.001931182734310662, 0.0027278802947788925, 0.004648526958436468, 0.001931182734310662, 0.0021968903111109286, 0.0027278802947788925, 0.001931182734310662, 0.0027278802947788925, 0.0025292021333331487, 0.000533333333333148, 0.0007997866287252842, 0.000533333333333148, 0.0015322666666664818, 0.0025292021333331487, 0.000533333333333148, 0.000533333333333148, 0.003324943117963267, 0.0030598376510574087, 0.0010660977777774074, 0.000533333333333148, 0.0020639655822218524, 0.0030598376510574087, 0.000533333333333148, 0.0010660977777774074, 0.000533333333333148, 0.001266204340097456, 0.0020639655822218524, 0.0030598376510574087, 0.000533333333333148, 0.0010660977777774074, 0.000533333333333148, 0.001266204340097456, 0.0020639655822218524, 0.0038547298453039227, 0.0030598376510574087, 0.000533333333333148, 0.000533333333333148, 0.001266204340097456, 0.003324943117963267, 0.0030598376510574087, 0.0010660977777774074, 0.000533333333333148, 0.0020639655822218524, 0.0030598376510574087, 0.000533333333333148, 0.0010660977777774074, 0.000533333333333148, 0.001266204340097456, 0.0020639655822218524, 0.0030598376510574087, 0.000533333333333148, 0.0007997866287252842, 0.001266204340097456, 0.0020639655822218524, 0.0035899071575627643, 0.0030598376510574087, 0.000533333333333148, 0.001266204340097456, 0.001266204340097456, 0.0025292021333331487, 0.001266204340097456, 0.0025292021333331487, 0.001266204340097456, 0.001266204340097456], "PL": "2.613858119750e-05"}, {"label": "1/100", "p": [0.019118735110753623, 0.047320326411041516, 0.019118735110753623, 0.019118735110753623, 0.019118735110753623, 0.019118735110753623, 0.026792281125925833, 0.044886547184960615, 0.019118735110753623, 0.04974109068165436, 0.026792281125925833, 0.019118735110753623, 0.026792281125925833, 0.019118735110753623, 0.026792281125925833, 0.044886547184960615, 0.019118735110753623, 0.021690311111111037, 0.026792281125925833, 0.019118735110753623, 0.026792281125925833, 0.024922133333333315, 0.005333333333333312, 0.00797862858822285, 0.005333333333333312, 0.015226666666666649, 0.024922133333333315, 0.005333333333333312, 0.005333333333333312, 0.032503073030570505, 0.02998963057777774, 0.010609777777777735, 0.005333333333333312, 0.020397582222222183, 0.02998963057777774, 0.005333333333333312, 0.010609777777777735, 0.005333333333333312, 0.012620339639277374, 0.020397582222222183, 0.02998963057777774, 0.005333333333333312, 0.010609777777777735, 0.005333333333333312, 0.012620339639277374, 0.020397582222222183, 0.0374897069182444, 0.02998963057777774, 0.005333333333333312, 0.005333333333333312, 0.012620339639277374, 0.032503073030570505, 0.02998963057777774, 0.010609777777777735, 0.005333333333333312, 0.020397582222222183, 0.02998963057777774, 0.005333333333333312, 0.010609777777777735, 0.005333333333333312, 0.012620339639277374, 0.020397582222222183, 0.02998963057777774, 0.005333333333333312, 0.00797862858822285, 0.012620339639277374, 0.020397582222222183, 0.03500307451828143, 0.02998963057777774, 0.005333333333333312, 0.012620339639277374, 0.012620339639277374, 0.024922133333333315, 0.012620339639277374, 0.024922133333333315, 0.012620339639277374, 0.012620339639277374], "PL": "1.734152068512e-02"}]}, "d3": {"label": "distance 3 (256 syndromes)", "n": 8, "dist": 3, "dets": [1, 2, 3, 4, 6, 8, 12, 16, 17, 18, 20, 32, 34, 36, 40, 48, 64, 68, 72, 96, 128, 136, 192], "obs": [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], "palw": [[236, 246, 255], [158, 204, 242], [87, 156, 222], [45, 88, 170], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [16, 26, 84], [255, 250, 214], [253, 209, 128], [247, 161, 57], [219, 87, 43], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30], [120, 22, 30]], "palm": [[252, 255, 166], [226, 107, 40], [116, 31, 101], [19, 5, 37]], "ps": [{"label": "1/1000", "p": [0.001931182734310662, 0.004912784898310881, 0.001931182734310662, 0.004648526958436468, 0.001931182734310662, 0.0021968903111109286, 0.0027278802947788925, 0.0015322666666664818, 0.0025292021333331487, 0.000533333333333148, 0.000533333333333148, 0.003324943117963267, 0.0030598376510574087, 0.0010660977777774074, 0.000533333333333148, 0.0020639655822218524, 0.0035899071575627643, 0.0030598376510574087, 0.000533333333333148, 0.001266204340097456, 0.001266204340097456, 0.0025292021333331487, 0.001266204340097456], "PL": "3.358965645735e-04"}]}}, "pall": [[7, 8, 12], [0, 0, 4], [1, 0, 6], [2, 1, 7], [3, 1, 9], [4, 1, 11], [5, 1, 12], [5, 2, 14], [6, 2, 15], [7, 2, 17], [8, 2, 19], [9, 3, 20], [10, 3, 22], [11, 3, 24], [12, 3, 25], [13, 4, 27], [14, 4, 29], [15, 4, 30], [16, 4, 32], [16, 5, 33], [17, 5, 35], [18, 5, 37], [19, 5, 38], [20, 6, 40], [21, 6, 42], [22, 6, 43], [23, 6, 45], [24, 7, 47], [25, 7, 48], [26, 7, 50], [26, 7, 51], [27, 8, 53], [28, 8, 55], [29, 8, 56], [30, 8, 58], [31, 9, 60], [32, 9, 61], [33, 9, 63], [34, 9, 65], [35, 10, 66], [36, 10, 68], [37, 10, 70], [37, 10, 71], [38, 11, 73], [39, 11, 74], [40, 11, 76], [41, 11, 78], [42, 12, 79], [43, 12, 81], [44, 12, 83], [45, 12, 84], [46, 13, 86], [47, 13, 88], [47, 13, 89], [48, 13, 91], [49, 14, 92], [50, 14, 94], [51, 14, 96], [52, 14, 97], [53, 15, 99], [54, 15, 101], [55, 15, 102], [56, 15, 104], [57, 16, 106], [58, 16, 107], [59, 16, 108], [61, 17, 108], [62, 17, 108], [64, 18, 107], [66, 18, 107], [67, 18, 107], [69, 19, 107], [71, 19, 107], [72, 20, 106], [74, 20, 106], [76, 21, 106], [77, 21, 106], [79, 22, 106], [81, 22, 105], [82, 22, 105], [84, 23, 105], [86, 23, 105], [87, 24, 105], [89, 24, 105], [91, 25, 104], [92, 25, 104], [94, 25, 104], [96, 26, 104], [97, 26, 104], [99, 27, 103], [101, 27, 103], [102, 28, 103], [104, 28, 103], [106, 29, 103], [107, 29, 102], [109, 29, 102], [111, 30, 102], [112, 30, 102], [114, 31, 102], [116, 31, 101], [117, 32, 101], [119, 32, 101], [121, 33, 101], [122, 33, 101], [124, 33, 101], [126, 34, 100], [127, 34, 100], [129, 35, 100], [131, 35, 100], [132, 36, 100], [134, 36, 99], [136, 37, 99], [137, 37, 99], [139, 37, 99], [141, 38, 99], [142, 38, 98], [144, 39, 98], [146, 39, 98], [147, 40, 98], [149, 40, 98], [151, 40, 98], [152, 41, 97], [154, 41, 97], [156, 42, 97], [157, 42, 97], [159, 43, 97], [161, 43, 96], [162, 44, 96], [164, 44, 96], [165, 45, 95], [167, 47, 94], [168, 48, 93], [169, 49, 91], [170, 50, 90], [172, 52, 89], [173, 53, 88], [174, 54, 87], [175, 56, 86], [177, 57, 85], [178, 58, 84], [179, 59, 82], [180, 61, 81], [182, 62, 80], [183, 63, 79], [184, 65, 78], [185, 66, 77], [187, 67, 76], [188, 69, 74], [189, 70, 73], [190, 71, 72], [192, 72, 71], [193, 74, 70], [194, 75, 69], [195, 76, 68], [197, 78, 67], [198, 79, 65], [199, 80, 64], [201, 81, 63], [202, 83, 62], [203, 84, 61], [204, 85, 60], [206, 87, 59], [207, 88, 57], [208, 89, 56], [209, 90, 55], [211, 92, 54], [212, 93, 53], [213, 94, 52], [214, 96, 51], [216, 97, 50], [217, 98, 48], [218, 100, 47], [219, 101, 46], [221, 102, 45], [222, 103, 44], [223, 105, 43], [224, 106, 42], [226, 107, 40], [227, 109, 39], [228, 110, 38], [230, 111, 37], [231, 112, 36], [232, 114, 35], [233, 115, 34], [235, 116, 33], [236, 118, 31], [237, 119, 30], [238, 120, 29], [240, 121, 28], [241, 123, 27], [242, 124, 26], [243, 125, 25], [244, 127, 25], [244, 129, 27], [244, 131, 30], [244, 133, 32], [245, 135, 34], [245, 137, 36], [245, 139, 39], [245, 141, 41], [245, 143, 43], [245, 145, 45], [245, 147, 47], [245, 149, 50], [246, 151, 52], [246, 153, 54], [246, 155, 56], [246, 157, 59], [246, 160, 61], [246, 162, 63], [246, 164, 65], [246, 166, 68], [247, 168, 70], [247, 170, 72], [247, 172, 74], [247, 174, 77], [247, 176, 79], [247, 178, 81], [247, 180, 83], [247, 182, 85], [248, 184, 88], [248, 186, 90], [248, 188, 92], [248, 190, 94], [248, 192, 97], [248, 194, 99], [248, 196, 101], [248, 198, 103], [249, 200, 106], [249, 202, 108], [249, 204, 110], [249, 206, 112], [249, 208, 115], [249, 210, 117], [249, 212, 119], [249, 214, 121], [250, 216, 124], [250, 218, 126], [250, 220, 128], [250, 222, 130], [250, 225, 132], [250, 227, 135], [250, 229, 137], [250, 231, 139], [251, 233, 141], [251, 235, 144], [251, 237, 146], [251, 239, 148], [251, 241, 150], [251, 243, 153], [251, 245, 155], [251, 247, 157], [252, 249, 159], [252, 251, 162], [252, 253, 164], [252, 255, 166]], "palo": [[255, 226, 110], [254, 223, 109], [253, 220, 108], [253, 217, 106], [252, 215, 105], [251, 212, 104], [250, 209, 103], [250, 206, 102], [249, 203, 100], [248, 200, 99], [247, 197, 98], [247, 195, 97], [246, 192, 96], [245, 189, 95], [244, 186, 93], [243, 183, 92], [243, 180, 91], [242, 177, 90], [241, 175, 89], [240, 172, 87], [240, 169, 86], [239, 166, 85], [238, 163, 84], [237, 160, 83], [237, 157, 81], [236, 155, 80], [235, 152, 79], [234, 149, 78], [233, 146, 77], [233, 143, 75], [232, 140, 74], [231, 137, 73], [230, 135, 72], [230, 132, 71], [229, 129, 69], [228, 126, 68], [227, 123, 67], [227, 120, 66], [226, 118, 65], [225, 115, 64], [224, 112, 62], [223, 109, 61], [223, 106, 60], [222, 103, 59], [221, 100, 58], [220, 98, 56], [220, 95, 55], [219, 92, 54], [218, 89, 53], [217, 86, 52], [217, 83, 50], [216, 80, 49], [215, 78, 48], [214, 75, 47], [213, 72, 46], [213, 69, 44], [212, 66, 43], [211, 63, 42], [210, 60, 41], [210, 58, 40], [209, 55, 38], [208, 52, 37], [207, 49, 36], [207, 46, 35], [205, 44, 34], [202, 43, 34], [199, 43, 33], [196, 42, 33], [193, 42, 33], [190, 41, 32], [186, 40, 32], [183, 40, 32], [180, 39, 31], [177, 39, 31], [174, 38, 31], [171, 38, 30], [168, 37, 30], [164, 37, 30], [161, 36, 30], [158, 35, 29], [155, 35, 29], [152, 34, 29], [149, 34, 28], [146, 33, 28], [142, 33, 28], [139, 32, 27], [136, 31, 27], [133, 31, 27], [130, 30, 26], [127, 30, 26], [124, 29, 26], [121, 29, 25], [117, 28, 25], [114, 27, 25], [111, 27, 25], [108, 26, 24], [105, 26, 24], [102, 25, 24], [99, 25, 23], [95, 24, 23], [92, 24, 23], [89, 23, 22], [86, 22, 22], [83, 22, 22], [80, 21, 21], [77, 21, 21], [73, 20, 21], [70, 20, 20], [67, 19, 20], [64, 18, 20], [61, 18, 19], [58, 17, 19], [55, 17, 19], [51, 16, 19], [48, 16, 18], [45, 15, 18], [42, 14, 18], [39, 14, 17], [36, 13, 17], [33, 13, 17], [30, 12, 16], [26, 12, 16], [23, 11, 16], [20, 11, 15], [17, 10, 15], [14, 9, 15], [11, 9, 14], [8, 8, 14], [6, 9, 15], [7, 10, 17], [7, 11, 19], [7, 13, 21], [8, 14, 23], [8, 16, 25], [8, 17, 27], [9, 18, 29], [9, 20, 31], [9, 21, 33], [10, 22, 35], [10, 24, 37], [10, 25, 39], [11, 27, 41], [11, 28, 43], [11, 29, 45], [12, 31, 47], [12, 32, 49], [12, 34, 51], [13, 35, 53], [13, 36, 55], [13, 38, 56], [14, 39, 58], [14, 40, 60], [14, 42, 62], [15, 43, 64], [15, 45, 66], [15, 46, 68], [16, 47, 70], [16, 49, 72], [17, 50, 74], [17, 51, 76], [17, 53, 78], [18, 54, 80], [18, 56, 82], [18, 57, 84], [19, 58, 86], [19, 60, 88], [19, 61, 90], [20, 63, 92], [20, 64, 94], [20, 65, 96], [21, 67, 98], [21, 68, 100], [21, 69, 102], [22, 71, 104], [22, 72, 106], [22, 74, 108], [23, 75, 110], [23, 76, 112], [23, 78, 114], [24, 79, 116], [24, 80, 118], [24, 82, 120], [25, 83, 122], [25, 85, 124], [25, 86, 126], [26, 87, 128], [26, 89, 130], [27, 90, 132], [27, 92, 134], [27, 93, 136], [28, 94, 138], [28, 96, 140], [29, 97, 141], [31, 99, 143], [33, 101, 144], [35, 103, 146], [37, 105, 147], [39, 107, 149], [41, 108, 150], [43, 110, 152], [45, 112, 153], [47, 114, 155], [49, 116, 156], [50, 118, 158], [52, 120, 159], [54, 121, 161], [56, 123, 162], [58, 125, 164], [60, 127, 165], [62, 129, 167], [64, 131, 168], [66, 133, 170], [68, 134, 171], [70, 136, 173], [72, 138, 174], [73, 140, 176], [75, 142, 177], [77, 144, 179], [79, 146, 180], [81, 147, 182], [83, 149, 183], [85, 151, 185], [87, 153, 186], [89, 155, 188], [91, 157, 189], [93, 158, 191], [95, 160, 192], [96, 162, 194], [98, 164, 195], [100, 166, 197], [102, 168, 198], [104, 170, 200], [106, 171, 201], [108, 173, 203], [110, 175, 204], [112, 177, 206], [114, 179, 207], [116, 181, 209], [117, 183, 210], [119, 184, 212], [121, 186, 213], [123, 188, 215], [125, 190, 216], [127, 192, 218], [129, 194, 219], [131, 195, 221], [133, 197, 222], [135, 199, 224], [137, 201, 225], [139, 203, 227], [140, 205, 228], [142, 207, 230], [144, 208, 231], [146, 210, 233], [148, 212, 234], [150, 214, 236]], "R": 6.0};
+const $=id=>document.getElementById(id);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const fmt=x=>x.toLocaleString("en-US");
+const view=$("view"),cv=$("cv"),ctx=cv.getContext("2d");
+let T=null,layer="weight",maxW=255,busy=false,img=null,z=1,tx=0,ty=0;
+function say(s){$("status").textContent=s;}
+function pack(p){const a=new Uint32Array(p.length);for(let i=0;i<p.length;i++)a[i]=(0xff000000|(p[i][2]<<16)|(p[i][1]<<8)|p[i][0])>>>0;return a;}
+const PLOG=pack(DATA.pall),PODD=pack(DATA.palo),BLACK=0xff0c0807;
+
+async function build(key){
+  const c=DATA.codes[key],n=c.n,S=1<<n,N=2*S,m=c.dets.length,side=1<<(n>>1);
+  const dets=Int32Array.from(c.dets),obs=Uint8Array.from(c.obs);
+  say("building the "+c.label+" table: "+fmt(S)+" syndromes");await tick();
+  const depth=new Uint8Array(S).fill(255),pred=new Uint8Array(S),via=new Uint8Array(S);
+  let q=new Int32Array(S),head=0,tail=1,next=1<<20;depth[0]=0;
+  while(head<tail){
+    const s=q[head++],ps=pred[s],dl=depth[s]+1;
+    for(let j=0;j<m;j++){const t=s^dets[j];if(depth[t]===255){depth[t]=dl;pred[t]=ps^obs[j];via[t]=j;q[tail++]=t;}}
+    if(head>=next){next+=1<<20;say("breadth-first search: "+fmt(head)+" of "+fmt(S));await tick();}
+  }
+  if(tail!==S)throw new Error("the masks do not span the syndrome space");
+  q=null;
+  let d2=new Uint8Array(N).fill(255);const v=new Int32Array(m);
+  for(let j=0;j<m;j++)v[j]=dets[j]|(obs[j]<<n);
+  d2[0]=0;let found=1;
+  for(let L=0;found<N;L++){
+    const before=found;
+    for(let u=0;u<N;u++)if(d2[u]===L)for(let j=0;j<m;j++){const t=u^v[j];if(d2[t]===255){d2[t]=L+1;found++;}}
+    if(found===before)throw new Error("the two answers do not span");
+    say("lightest explanation of each answer: weight "+(L+1)+", "+fmt(found)+" of "+fmt(N));await tick();
+  }
+  const gap=new Uint8Array(S),hist=[],thist=[];let maxd=0,ties=0;
+  for(let s=0;s<S;s++){
+    const d=depth[s],own=d2[s|(pred[s]<<n)],oth=d2[s|((1-pred[s])<<n)];
+    if(own!==d||oth<d)throw new Error("table inconsistent at syndrome "+s);
+    const g=oth-d;gap[s]=g;if(d>maxd)maxd=d;hist[d]=(hist[d]||0)+1;if(!g){ties++;thist[d]=(thist[d]||0)+1;}
+  }
+  const dist=d2[S];d2=null;
+  return {key,c,n,S,side,m,dets,obs,depth,pred,via,gap,maxd,ties,hist,thist,dist,P:null,pi:-1,
+          pw:pack(c.palw),pm:pack(c.palm)};
+}
+
+async function loadP(i){
+  const c=T.c,n=T.n,S=T.S,N=2*S,m=T.m,p=c.ps[i].p;
+  if(!T.P)T.P=new Float64Array(N);
+  const P=T.P;P.fill(0);P[0]=1;T.pi=-1;
+  for(let j=0;j<m;j++){
+    const vj=T.dets[j]|(T.obs[j]<<n),pj=p[j],qj=1-pj,hb=1<<(31-Math.clz32(vj));
+    for(let u=0;u<N;u++){if(u&hb)continue;const t=u^vj,a=P[u],b=P[t];P[u]=qj*a+pj*b;P[t]=qj*b+pj*a;}
+    if(j%4===3){say("p = "+c.ps[i].label+": mechanism "+(j+1)+" of "+m);await tick();}
+  }
+  let sum=0,comp=0,lo=Infinity,hi=-Infinity,dis=0;
+  for(let s=0;s<S;s++){
+    const a=P[s],b=P[S+s],f=T.pred[s]?a:b,g=a+b-f;
+    const y=f-comp,t2=sum+y;comp=(t2-sum)-y;sum=t2;
+    const lf=Math.log10(f);if(lf<lo)lo=lf;if(lf>hi)hi=lf;if(f>g*(1+1e-9))dis++;
+  }
+  T.pi=i;T.PL=sum;T.lo=lo;T.hi=hi;T.dis=dis;
+}
+
+function render(){
+  if(!T||!img)return;
+  const S=T.S,depth=T.depth,gap=T.gap,pred=T.pred,P=T.P,px=new Uint32Array(img.data.buffer);
+  if(layer==="weight"){const pw=T.pw;for(let s=0;s<S;s++){const d=depth[s];px[s]=d>maxW?BLACK:pw[Math.min(d,31)+(gap[s]?0:32)];}}
+  else if(layer==="margin"){const pm=T.pm;for(let s=0;s<S;s++)px[s]=depth[s]>maxW?BLACK:pm[Math.min(gap[s],pm.length-1)];}
+  else if(T.pi<0){return;}
+  else if(layer==="where"){const k=254/(T.hi-T.lo),lo=T.lo;
+    for(let s=0;s<S;s++){const f=pred[s]?P[s]:P[S+s];let i=1+Math.floor((Math.log10(f)-lo)*k);px[s]=PLOG[i<1?1:i>255?255:i];}}
+  else{const R=DATA.R;
+    for(let s=0;s<S;s++){const a=P[s],b=P[S+s];let t=(pred[s]?Math.log10(b/a):Math.log10(a/b))/R;t=t<-1?-1:t>1?1:t;px[s]=PODD[Math.round(127.5+127.5*t)];}}
+  ctx.putImageData(img,0,0);
+}
+
+function stats(){
+  const c=T.c;let s=c.label+": "+c.n+" detectors, "+T.m+" mechanisms,\n"+fmt(T.S)+" syndromes\n";
+  s+="circuit distance from the table: "+T.dist+" (certificate: "+c.dist+")\n";
+  s+="ties: "+fmt(T.ties)+" ("+(100*T.ties/T.S).toFixed(2)+"%)\n\nweight    syndromes  of which ties\n";
+  for(let d=0;d<=T.maxd;d++)s+=String(d).padStart(6)+fmt(T.hist[d]||0).padStart(13)+fmt(T.thist[d]||0).padStart(15)+"\n";
+  if(T.pi>=0){const p=c.ps[T.pi];
+    s+="\np = "+p.label+" (floating point)\nsum over the table: "+T.PL.toExponential(11)+"\ncertificate, rounded: "+p.PL+
+       "\nthe table's answer is the less likely\none at "+fmt(T.dis)+" syndromes\n";}
+  $("stats").textContent=s;
+}
+
+function info(s){
+  const n=T.n,d=T.depth[s],g=T.gap[s],fired=[],chain=[];
+  for(let b=0;b<n;b++)if(s>>b&1)fired.push(b);
+  let t=s;while(t){const j=T.via[t],ds=[];for(let b=0;b<n;b++)if(T.dets[j]>>b&1)ds.push(b);chain.push("{"+ds.join(",")+"}"+(T.obs[j]?"*":""));t^=T.dets[j];}
+  let o="syndrome "+s+"\ndetectors fired: "+(fired.join(" ")||"none")+"\nlightest explanation: "+d+" fault"+(d===1?"":"s")+"\n  "+(chain.join(" ")||"(none)")+
+    "\n  (the detectors each fault flips;\n   * flips the observable)\ntable's answer: observable "+(T.pred[s]?"flipped":"not flipped")+
+    "\nthe other answer needs "+(d+g)+" faults\n  "+(g?"margin "+g:"tie: the search order decides");
+  if(T.pi>=0){const a=T.P[s],b=T.P[T.S+s],f=T.pred[s]?a:b;
+    o+="\n\np = "+T.c.ps[T.pi].label+"\nP(this syndrome)          "+(a+b).toExponential(4)+"\nP(table wrong | syndrome) "+(f/(a+b)).toExponential(4)+"\nshare of P_L              "+(f/T.PL).toExponential(4);}
+  $("info").textContent=o;
+}
+
+function place(){cv.style.transform="translate("+tx+"px,"+ty+"px) scale("+z+")";cv.style.imageRendering=z>=1?"pixelated":"auto";}
+function fit(){const r=view.getBoundingClientRect();z=0.96*Math.min(r.width,r.height)/T.side;tx=(r.width-z*T.side)/2;ty=(r.height-z*T.side)/2;place();}
+view.addEventListener("wheel",e=>{e.preventDefault();if(!T)return;
+  const r=view.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  const z2=Math.min(200,Math.max(0.02,z*Math.exp(-e.deltaY*0.0015))),g=z2/z;
+  tx=mx-(mx-tx)*g;ty=my-(my-ty)*g;z=z2;place();},{passive:false});
+let drag=null;
+view.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];try{view.setPointerCapture(e.pointerId);}catch(x){}});
+view.addEventListener("pointerup",()=>{drag=null;});
+view.addEventListener("pointercancel",()=>{drag=null;});
+view.addEventListener("pointermove",e=>{if(!T)return;
+  if(drag){tx+=e.clientX-drag[0];ty+=e.clientY-drag[1];drag=[e.clientX,e.clientY];place();}
+  if(busy)return;
+  const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*T.side),y=Math.floor((e.clientY-r.top)/r.height*T.side);
+  if(x>=0&&y>=0&&x<T.side&&y<T.side)info(y*T.side+x);});
+window.addEventListener("resize",()=>{if(T)fit();});
+
+async function refresh(){
+  if(!T||busy)return;busy=true;
+  try{
+    if(layer==="where"||layer==="odds"){const i=+$("psel").value;if(T.pi!==i)await loadP(i);}
+    render();stats();say("");
+  }catch(e){say("could not build this layer here: "+e.message);}
+  busy=false;
+}
+async function openTable(key){
+  busy=true;T=null;img=null;
+  try{T=await build(key);}
+  catch(e){busy=false;
+    if(key!=="d3"&&DATA.codes.d3){$("note").textContent="The "+DATA.codes[key].label+" table could not be built here ("+e.message+"); showing distance 3.";$("code").value="d3";return openTable("d3");}
+    say("failed: "+e.message);return;}
+  cv.width=cv.height=T.side;img=ctx.createImageData(T.side,T.side);
+  const ps=$("psel");ps.innerHTML="";T.c.ps.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=p.label;ps.appendChild(o);});
+  maxW=T.maxd;$("wmax").max=T.maxd;$("wmax").value=T.maxd;$("wlab").textContent=T.maxd;
+  fit();busy=false;await refresh();
+}
+document.querySelectorAll("input[name=layer]").forEach(r=>{r.onchange=()=>{layer=r.value;refresh();};});
+$("psel").onchange=refresh;
+$("code").onchange=()=>{if(busy){$("code").value=T?T.key:$("code").value;return;}openTable($("code").value);};
+$("wmax").oninput=e=>{maxW=+e.target.value;$("wlab").textContent=maxW;if(T&&!busy)render();};
+$("play").onclick=async()=>{if(!T||busy)return;
+  for(let w=0;w<=T.maxd;w++){maxW=w;$("wmax").value=w;$("wlab").textContent=w;render();await new Promise(r=>setTimeout(r,450));}};
+for(const k in DATA.codes){const o=document.createElement("option");o.value=k;o.textContent=DATA.codes[k].label;$("code").appendChild(o);}
+const small=(navigator.deviceMemory&&navigator.deviceMemory<4)||/Mobi|Android/i.test(navigator.userAgent);
+const first=(!small&&DATA.codes.d5)?"d5":(DATA.codes.d3?"d3":"d5");
+if(small&&DATA.codes.d5)$("note").textContent="Showing distance 3; the distance-5 table needs about 0.6 GB. Choose it above to try.";
+$("code").value=first;openTable(first);
+</script></body></html>
