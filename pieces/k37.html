@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Four to a colour</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000}
+body{display:flex;overflow:hidden}
+#stage{position:relative;flex:1 1 auto;min-width:0;overflow:hidden}
+#stage canvas{position:absolute;left:0;top:0;display:block}
+#hud{flex:none;width:clamp(320px,29vw,450px);box-sizing:border-box;overflow-y:auto;padding:22px 22px 26px;border-left:1px solid #16181c;color:#9aa3ae;font:13px/1.6 -apple-system,Helvetica,Arial,sans-serif}
+#hud h1{font-size:19px;font-weight:600;margin:0 0 10px;color:#f2eee6}
+#hud h2{font-size:13px;font-weight:600;margin:18px 0 6px;color:#e6e2da}
+#hud b{color:#ece6d8;font-weight:500}
+#hud p{margin:0 0 11px}
+.row{display:flex;gap:8px;align-items:baseline;margin:1px 0}
+.sw{flex:none;width:10px;height:10px;border-radius:2px;display:inline-block;transform:translateY(1px)}
+button{background:#0d0f12;color:#d6d9de;border:1px solid #3a3f47;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}
+button.on{border-color:#d8dee8;color:#fff;background:#1a1d22}
+input{background:#0d0f12;color:#d6d9de;border:1px solid #3a3f47;border-radius:4px;padding:2px 6px;font:inherit;width:5.5em}
+.small{font-size:12px;color:#7d8690}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+@media (max-width:820px){
+html,body{height:auto}
+body{display:block;overflow:auto}
+#stage{height:62vh;min-height:320px}
+#hud{width:auto;overflow:visible;border-left:0;border-top:1px solid #16181c;padding:18px 18px 26px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body><div id="stage"></div><div id="hud">loading three.js ...</div>
+<script>setTimeout(function(){if(!window.__k37)document.getElementById('hud').textContent='Nothing drew: three.js r180 did not load from cdn.jsdelivr.net, or a script error occurred (see the browser console).';},8000);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// MATH BEGIN
+// Everything this page shows is computed here from the six sets below, as printed in section 2 of
+// the note (version 1.2). src/k37_page_check.mjs runs this block under node and src/k37_check.py
+// compares its results with its own.
+const N = 36, K = 6, CAP = 4;
+const NOTE_SETS = [[0, 4, 6, 9, 28, 29], [1, 10, 11, 13, 18, 33], [7, 8, 16, 20, 22, 27],
+                   [2, 14, 21, 24, 25, 30], [12, 17, 19, 23, 31, 32], [3, 5, 15, 26, 34, 35]];
+const UNITS = [1, 5, 7, 11, 13, 17, 19, 23, 25, 29, 31, 35];
+const mod = a => ((a % N) + N) % N;
+const num = (a, b) => a - b;
+function cmpArr(a, b) {                  // tuples, compared as Python compares them
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+function cmpList(A, B) {
+  const n = Math.min(A.length, B.length);
+  for (let i = 0; i < n; i++) { const c = cmpArr(A[i], B[i]); if (c) return c; }
+  return A.length - B.length;
+}
+const keyOf = P => P.map(S => S.join(',')).join('|');
+function isSidon(S) {
+  const seen = new Uint8Array(N);
+  for (let i = 0; i < S.length; i++) for (let j = i; j < S.length; j++) {
+    const t = (S[i] + S[j]) % N; if (seen[t]) return false; seen[t] = 1;
+  }
+  return true;
+}
+function neighbours(S) {                 // nb[x]: the z != x with x + z in S (the graph G_S)
+  const nb = [];
+  for (let x = 0; x < N; x++) { const a = []; for (const s of S) { const z = mod(s - x); if (z !== x) a.push(z); } nb.push(a); }
+  return nb;
+}
+function common(nb, a, b) {              // common neighbours of a and b in G_S, increasing
+  const out = [];
+  for (const z of nb[a]) if (nb[b].includes(z)) out.push(z);
+  return out.sort(num);
+}
+function admissibleSets(S) {             // every set with no two elements sharing a neighbour in G_S
+  const nb = neighbours(S), conf = new Uint8Array(N * N);
+  for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++)
+    if (common(nb, a, b).length) conf[a * N + b] = conf[b * N + a] = 1;
+  const out = [];
+  (function ext(cands, cur) {
+    out.push(cur);
+    for (let i = 0; i < cands.length; i++) {
+      const x = cands[i], next = [];
+      for (let k = i + 1; k < cands.length; k++) if (!conf[x * N + cands[k]]) next.push(cands[k]);
+      ext(next, cur.concat([x]));
+    }
+  })(Array.from({length: N}, (_, i) => i), []);
+  return out.sort(cmpArr);
+}
+const ADM = new Map();
+function adm(S) { const k = S.join(','); if (!ADM.has(k)) ADM.set(k, admissibleSets(S)); return ADM.get(k); }
+function bestSelections(classes) {       // the most edges at w, and every selection that reaches it
+  const lists = classes.map(S => adm(S).slice().sort((p, q) => (q.length - p.length) || cmpArr(p, q)));
+  let best = -1, found = [];
+  const used = new Uint8Array(N), chosen = [];
+  (function rec(i, cur) {
+    if (cur + CAP * (K - i) < best) return;
+    if (i === K) {
+      if (cur > best) { best = cur; found = [chosen.slice()]; } else if (cur === best) found.push(chosen.slice());
+      return;
+    }
+    for (const a of lists[i]) {
+      if (cur + a.length + CAP * (K - 1 - i) < best) break;
+      if (a.some(x => used[x])) continue;
+      for (const x of a) used[x] = 1;
+      chosen.push(a); rec(i + 1, cur + a.length); chosen.pop();
+      for (const x of a) used[x] = 0;
+    }
+  })(0, 0);
+  found.sort(cmpList);
+  return {best, all: found};
+}
+function view(classes, selection) {      // what the tower shows for one colouring and one selection
+  const colourOfSum = new Array(N);
+  classes.forEach((S, j) => S.forEach(s => { colourOfSum[s] = j; }));
+  const edges = new Array(K).fill(0);
+  for (let x = 0; x < N; x++) for (let y = x + 1; y < N; y++) edges[colourOfSum[(x + y) % N]]++;
+  const joined = new Array(N).fill(-1);
+  selection.forEach((a, j) => a.forEach(x => { joined[x] = j; }));
+  const left = [];
+  for (let x = 0; x < N; x++) if (joined[x] < 0) left.push(x);
+  const cycles = left.map(b => classes.map((S, j) => {
+    const nb = neighbours(S), out = [];
+    for (const a of selection[j]) for (const z of common(nb, a, b)) if (z !== a && z !== b) out.push([a, z]);
+    return out.sort(cmpArr);
+  }));
+  return {classes, colourOfSum, edges, selection, left, cycles};
+}
+function recordView() {
+  const classes = NOTE_SETS.slice().sort(cmpArr);     // colours in order of least element
+  const order = classes.map(S => NOTE_SETS.findIndex(T => T === S));
+  const {best, all} = bestSelections(classes);
+  return Object.assign(view(classes, all[0]), {order, best, ways: all});
+}
+function sidonSets() {
+  const with0 = [], seen = new Set(), out = [];
+  for (let a = 1; a < N; a++) for (let b = a + 1; b < N; b++) for (let c = b + 1; c < N; c++)
+    for (let d = c + 1; d < N; d++) for (let e = d + 1; e < N; e++) {
+      const S = [0, a, b, c, d, e]; if (isSidon(S)) with0.push(S);
+    }
+  for (const S of with0) for (let t = 0; t < N; t++) {
+    const T = S.map(x => (x + t) % N).sort(num), k = T.join(',');
+    if (!seen.has(k)) { seen.add(k); out.push(T); }
+  }
+  return {sets: out.sort(cmpArr), with0: with0.length};
+}
+function partitions(sets) {              // the set holding the least element not yet covered, every way
+  const L = sets.length, lo = new Int32Array(L), hi = new Int32Array(L), found = [];
+  sets.forEach((S, i) => S.forEach(x => { if (x < 18) lo[i] |= 1 << x; else hi[i] |= 1 << (x - 18); }));
+  (function ext(cands, tlo, thi, chosen) {
+    if (tlo === 0 && thi === 0) { found.push(chosen.map(i => sets[i]).sort(cmpArr)); return; }
+    const blo = tlo ? (tlo & -tlo) : 0, bhi = tlo ? 0 : (thi & -thi);
+    for (const i of cands) {
+      if (!((lo[i] & blo) || (hi[i] & bhi))) continue;
+      const next = [];
+      for (const k of cands) if (!(lo[k] & lo[i]) && !(hi[k] & hi[i])) next.push(k);
+      chosen.push(i); ext(next, tlo & ~lo[i], thi & ~hi[i], chosen); chosen.pop();
+    }
+  })(Array.from({length: L}, (_, i) => i), (1 << 18) - 1, (1 << 18) - 1, []);
+  return found.sort(cmpList);
+}
+const image = (P, u, t2) => P.map(S => S.map(x => mod(u * x + t2)).sort(num)).sort(cmpArr);
+function strings(classes, selection) {
+  const s = new Array(N).fill('?'), w = new Array(N).fill('.');
+  classes.forEach((S, j) => S.forEach(x => { s[x] = String(j); }));
+  selection.forEach((a, j) => a.forEach(x => { w[x] = String(j); }));
+  return {s: s.join(''), w: w.join('')};
+}
+async function census(progress) {        // all partitions, their orbits, and the most edges at w for each
+  if (progress) await progress('Sidon sets');
+  const {sets, with0} = sidonSets();
+  const caps = {};
+  for (const S of sets) { const c = adm(S).reduce((m, a) => Math.max(m, a.length), 0); caps[c] = (caps[c] || 0) + 1; }
+  if (progress) await progress('partitions');
+  const parts = partitions(sets);
+  const index = new Map(parts.map((P, k) => [keyOf(P), k]));
+  const rec = index.get(keyOf(NOTE_SETS.slice().sort(cmpArr)));
+  const orbitOf = new Int32Array(parts.length).fill(-1), orbits = [], glyph = new Array(parts.length);
+  for (const k0 of [rec].concat(parts.map((_, k) => k))) {
+    if (orbitOf[k0] >= 0) continue;
+    const P0 = parts[k0], {best, all} = bestSelections(P0), f0 = all[0], mem = [];
+    for (const u of UNITS) for (let t = 0; t < N / 2; t++) {
+      const k = index.get(keyOf(image(P0, u, 2 * t)));
+      if (orbitOf[k] >= 0) continue;
+      orbitOf[k] = orbits.length;
+      const cls = P0.map(S => S.map(x => mod(u * x + 2 * t)).sort(num));
+      const sel = f0.map(a => a.map(x => mod(u * x + t)).sort(num));
+      glyph[k] = Object.assign(strings(cls, sel), {n: best, m: [u, t]});
+      mem.push(k);
+    }
+    orbits.push({start: k0, size: mem.length, largest: best, ways: all.length, members: mem});
+    if (progress) await progress(orbits.length);
+  }
+  const hist = {};
+  for (const o of orbits) hist[o.largest] = (hist[o.largest] || 0) + o.size;
+  const ranked = [];
+  for (const n of Object.keys(hist).map(Number).sort((a, b) => b - a)) {
+    ranked.push(...orbits.filter(o => o.largest === n).sort((a, b) =>
+      ((a.start === rec ? 0 : 1) - (b.start === rec ? 0 : 1)) || (b.size - a.size) || (a.start - b.start)));
+  }
+  const glyphs = [];
+  ranked.forEach((o, r) => o.members.forEach(k => glyphs.push(Object.assign({o: r}, glyph[k]))));
+  return {sidon: sets.length, with0, caps, partitions: parts.length, hist, glyphs,
+          orbits: ranked.map(o => ({size: o.size, largest: o.largest, ways: o.ways}))};
+}
+function fromGlyph(g) {                  // classes and selection of a glyph, in its colours
+  const classes = [], selection = [];
+  for (let j = 0; j < K; j++) {
+    classes.push([...Array(N).keys()].filter(x => g.s[x] === String(j)));
+    selection.push([...Array(N).keys()].filter(x => g.w[x] === String(j)));
+  }
+  return {classes, selection};
+}
+const K37 = {N, K, CAP, NOTE_SETS, recordView, census, view, bestSelections, fromGlyph, cmpList};
+// MATH END
+
+// ---- drawing ----
+const PAL = [[1.00, 0.40, 0.03], [1.00, 0.09, 0.10], [0.92, 0.07, 0.72], [0.30, 0.13, 1.00], [0.03, 0.40, 1.00], [0.02, 0.88, 0.32]];
+const WHITE = [0.90, 0.94, 1.00];
+const LAYER_Y = [1.25, 0.75, 0.25, -0.25, -0.75, -1.25];
+const TAU = 2 * Math.PI;
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+const sub = n => String(n).split('').map(c => SUB[+c]).join('');
+const fmt = n => n.toLocaleString('en-US');
+const css = c => '#' + new THREE.Color().setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace).getHexString();
+
+const stage = document.getElementById('stage'), hud = document.getElementById('hud');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+controls.minDistance = 2.5;
+controls.maxDistance = 14;
+function camAt(elev, azim, dist) {
+  const e = elev * Math.PI / 180, a = azim * Math.PI / 180;
+  camera.position.set(dist * Math.cos(e) * Math.cos(a), dist * Math.sin(e), dist * Math.cos(e) * Math.sin(a));
+  controls.target.set(0, 0, 0);
+  camera.lookAt(0, 0, 0);
+  controls.update();
+}
+camAt(19, 203, 6.5);
+
+let composer = null;
+try {
+  const [a, b, c, d] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/OutputPass.js')]);
+  composer = new a.EffectComposer(renderer);
+  composer.addPass(new b.RenderPass(scene, camera));
+  composer.addPass(new c.UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.45, 0.0));
+  composer.addPass(new d.OutputPass());
+} catch (err) { console.warn('bloom unavailable, drawing without it', err); composer = null; }
+
+const dotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const lineMat = new THREE.LineBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false});
+const dashMat = new THREE.LineDashedMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, dashSize: 0.07, gapSize: 0.05});
+const dotMat = new THREE.PointsMaterial({vertexColors: true, size: 11, sizeAttenuation: false, map: dotTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false});
+const wMat = new THREE.PointsMaterial({color: 0xffffff, size: 46, sizeAttenuation: false, map: dotTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false});
+
+const S = {explode: 1, target: 1, v: null, ways: null, way: 0, pick: null, glyphIndex: null, census: null};
+const group = new THREE.Group();
+scene.add(group);
+const vp = (x, y) => { const a = TAU * x / N; return [Math.cos(a), y, Math.sin(a)]; };
+const mix = (c, k, w = 0) => [(c[0] * (1 - w) + WHITE[0] * w) * k, (c[1] * (1 - w) + WHITE[1] * w) * k, (c[2] * (1 - w) + WHITE[2] * w) * k];
+
+function segments(list, mat, dashed) {
+  const pos = new Float32Array(list.length * 6), col = new Float32Array(list.length * 6);
+  list.forEach((e, i) => { pos.set(e[0], 6 * i); pos.set(e[1], 6 * i + 3); col.set(e[2], 6 * i); col.set(e[3] || e[2], 6 * i + 3); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const o = new THREE.LineSegments(g, mat);
+  if (dashed) o.computeLineDistances();
+  return o;
+}
+function build() {
+  for (const o of group.children.slice()) { group.remove(o); o.geometry.dispose(); }
+  const v = S.v, ys = LAYER_Y.map(y => y * S.explode);
+  const pick = S.pick === null ? -1 : v.left.indexOf(S.pick);
+  const dim = pick >= 0 ? 0.45 : 1;
+  const chords = [], bold = [], ghosts = [];
+  for (let x = 0; x < N; x++) for (let y = x + 1; y < N; y++) {
+    const j = v.colourOfSum[(x + y) % N];
+    chords.push([vp(x, ys[j]), vp(y, ys[j]), mix(PAL[j], 0.30 * dim)]);
+  }
+  for (let j = 0; j < K; j++) for (let x = 0; x < N; x++)
+    chords.push([vp(x, ys[j]), vp(x + 1, ys[j]), mix(PAL[j], 0.25 * dim, 0.5)]);
+  v.selection.forEach((a, j) => {
+    const q = a.slice().sort(num);
+    for (let i = 0; i < q.length; i++) bold.push([vp(q[i], ys[j]), vp(q[(i + 1) % q.length], ys[j]), mix(PAL[j], 0.75 * dim)]);
+    for (const x of a) bold.push([[0, 0, 0], vp(x, ys[j]), mix(PAL[j], 1.3, 0.45), mix(PAL[j], 1.1)]);
+  });
+  const lo = Math.min(...ys) - 0.16, hi = Math.max(...ys) + 0.16;
+  for (const x of v.left) bold.push([vp(x, lo), vp(x, hi), mix(WHITE, x === S.pick ? 0.7 : 0.25 * dim)]);
+  if (pick >= 0) v.cycles[pick].forEach((list, j) => {
+    const [a, z] = list[0], b = S.pick;
+    bold.push([vp(a, ys[j]), vp(z, ys[j]), mix(PAL[j], 1.6, 0.5)]);
+    bold.push([vp(z, ys[j]), vp(b, ys[j]), mix(PAL[j], 1.6, 0.5)]);
+    ghosts.push([[0, 0, 0], vp(b, ys[j]), mix(PAL[j], 1.6, 0.6)]);
+  });
+  group.add(segments(chords, lineMat));
+  group.add(segments(bold, lineMat));
+  if (ghosts.length) group.add(segments(ghosts, dashMat, true));
+  const pts = [], cols = [];
+  const joined = new Array(N).fill(-1);
+  v.selection.forEach((a, j) => a.forEach(x => { joined[x] = j; }));
+  for (let j = 0; j < K; j++) for (let x = 0; x < N; x++) {
+    pts.push(...vp(x, ys[j]));
+    let c = mix(WHITE, 0.16);
+    if (joined[x] === j) c = mix(PAL[j], 1.0, 0.2);
+    if (x === S.pick) c = mix(WHITE, 0.9);
+    cols.push(...c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  group.add(new THREE.Points(g, dotMat));
+  const gw = new THREE.BufferGeometry();
+  gw.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  group.add(new THREE.Points(gw, wMat));
+}
+
+// ---- words ----
+function setText() {
+  const v = S.v, list = S.ways.all, rec = S.glyphIndex === null;
+  const legend = v.classes.map((C, j) => `<div class="row"><span class="sw" style="background:${css(PAL[j])}"></span>` +
+    `<span>${rec ? 'S' + sub(S.v.order[j]) + ' ' : ''}{${C.join(', ')}}: ${v.edges[j]} edges; w joins ${v.selection[j].join(', ')}</span></div>`).join('');
+  const leftButtons = v.left.map(b => `<button data-b="${b}" class="${b === S.pick ? 'on' : ''}">${b}</button>`).join('');
+  const pick = S.pick === null ? '' : '<p class="mono">' + v.cycles[v.left.indexOf(S.pick)].map((list, j) =>
+    `<span style="color:${css(PAL[j])}">■</span> w, ${list[0][0]}, ${list[0][1]}, ${S.pick}` +
+    (list.length > 1 ? ` <span class="small">(and ${list.length - 1} more)</span>` : '')).join('<br>') + '</p>';
+  const c = S.census;
+  let cen;
+  if (!c) cen = `<p>Every partition of ℤ₃₆ into six Sidon sets gives such a colouring. <button id="count">count them all</button> <span id="prog" class="small"></span></p>`;
+  else cen = `<p><b>${fmt(c.sidon)}</b> Sidon sets of six elements (${c.with0} contain 0), each with largest admissible set ` +
+    `${Object.keys(c.caps).join(', ')}; <b>${fmt(c.partitions)}</b> partitions, in ${c.orbits.length} orbits under the maps P ↦ uP + 2t (u a unit; the map x ↦ ux + t of the vertices carries the colouring of P to that of uP + 2t). ` +
+    `Most edges at w: ${Object.keys(c.hist).map(Number).sort((a, b) => b - a).map(n => `<b>${n}</b> for ${fmt(c.hist[n])}`).join(', ')}. None reaches 36.</p>` +
+    `<p>Show colouring <input id="gi" type="number" min="1" max="${c.glyphs.length}" value="${S.glyphIndex === null ? 1 : S.glyphIndex + 1}"> of ${fmt(c.glyphs.length)} ` +
+    `<button id="go">show</button> <button id="home">the record's</button><br><span class="small">numbered as in the census still, where each is a row: down each of its 18 columns of 504 rows, left to right; by the most edges at w, then by orbit.</span></p>`;
+  hud.innerHTML = `<h1>Four to a colour</h1>
+<p>The complete graph K₃₆ on ℤ₃₆, vertex x at 10x degrees. The edge {x, y} has the colour of the class that holds x + y mod 36; the classes are Sidon sets, and each colour is lifted here to its own layer. In no layer do four edges close a cycle.</p>
+<p>The white point on the axis is an added vertex w, and a line from w is an edge in its layer's colour. Two vertices joined to w in one colour may have no other common neighbour in that colour, or the edges would close a 4-cycle. Section 8 of the note proves that at most 5 can be joined in each colour and finds by its program at most 4: at most 24 of the 36 edges at w can be coloured, and, as the same program finds no such colouring at all for the other three abelian groups of order 36, no such sum-colouring over an abelian group of order 36 takes a 37th vertex.</p>
+<h2>${rec ? 'The colouring of the record' : 'Colouring ' + fmt(S.glyphIndex + 1) + ' of the census'}</h2>
+${legend}
+<p style="margin-top:8px">${v.selection.reduce((n, a) => n + a.length, 0)} of the 36 edges at w are coloured, the most there can be, which ${list.length} selections reach; shown: ${S.way + 1} of ${list.length}. <button id="way">next</button></p>
+<p>Left, ${v.left.length}: ${leftButtons}<br><span class="small">pick one to see, in each colour, the 4-cycle its edge to w would close.</span></p>${pick}
+<p><button id="lift">${S.target ? 'flatten' : 'lift'}</button><button id="top">from above</button><button id="side">from the side</button><button id="turn" class="${controls.autoRotate ? 'on' : ''}">turn</button></p>
+<h2>All of them</h2>${cen}
+<p class="small">Computed in this page from the six sets printed in section 2 of the note, version 1.2 of “A 6-colouring of K₃₆ with no monochromatic 4-cycle: R₆(C₄) ≥ 37”. Colouring an edge by the sum of its ends is used by Chung and Graham (1975, proof of Theorem 3); Ling gives the lemma that a partition into Sidon sets leaves no 4-cycle in one colour, for any abelian group (2003, Theorem 3.1). Partitions of cyclic groups into Sidon sets are the subject of Delgado, Montejano, Ruiz and Trujillo (2023). The colouring, the programs and the note, with section 8 and its proof, were produced with Claude (Anthropic), directed by the author; no human referee has read the note, and section 8 is not formalised in Lean. The 1,728 Sidon sets, the largest admissible set of 4 and the 9,072 partitions are also the note's; the selections, the vertices left, their cycles, the orbits and the counts of most edges at w are this page's own computation, not part of the release. Drag to turn, scroll to zoom.</p>`;
+  hud.querySelectorAll('button[data-b]').forEach(el => el.onclick = () => { const b = +el.dataset.b; S.pick = S.pick === b ? null : b; build(); setText(); });
+  hud.querySelector('#way').onclick = () => { S.way = (S.way + 1) % list.length; S.v = view(v.classes, list[S.way]); keepOrder(); S.pick = null; build(); setText(); };
+  hud.querySelector('#lift').onclick = () => { S.target = S.target ? 0 : 1; setText(); };
+  hud.querySelector('#top').onclick = () => { controls.autoRotate = false; camAt(89.9, 180, 5.6); setText(); };
+  hud.querySelector('#side').onclick = () => { camAt(19, 203, 6.5); setText(); };
+  hud.querySelector('#turn').onclick = () => { controls.autoRotate = !controls.autoRotate; setText(); };
+  const cb = hud.querySelector('#count');
+  if (cb) cb.onclick = async () => {
+    cb.disabled = true;
+    const pr = hud.querySelector('#prog');
+    S.census = await census(async step => { pr.textContent = typeof step === 'string' ? step + ' ...' : 'orbit ' + step + ' ...'; await new Promise(r => setTimeout(r, 0)); });
+    setText();
+  };
+  const go = hud.querySelector('#go');
+  if (go) go.onclick = () => {
+    const i = Math.max(1, Math.min(S.census.glyphs.length, parseInt(hud.querySelector('#gi').value, 10) || 1)) - 1;
+    const {classes, selection} = fromGlyph(S.census.glyphs[i]);
+    S.ways = bestSelections(classes);
+    S.way = S.ways.all.findIndex(sel => cmpList(sel, selection) === 0);
+    S.v = view(classes, selection); S.glyphIndex = i; S.pick = null; build(); setText();
+  };
+  const home = hud.querySelector('#home');
+  if (home) home.onclick = () => { showRecord(); };
+}
+let ORDER = null;
+function keepOrder() { if (S.glyphIndex === null) S.v.order = ORDER; }
+function showRecord() {
+  const r = recordView();
+  ORDER = r.order;
+  S.v = r; S.ways = {best: r.best, all: r.ways}; S.way = 0; S.glyphIndex = null; S.pick = null;
+  build(); setText();
+}
+showRecord();
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  if (composer) composer.setSize(w, h);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { controls.autoRotate = !controls.autoRotate; e.preventDefault(); setText(); } });
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (Math.abs(S.explode - S.target) > 1e-4) {
+    S.explode += Math.sign(S.target - S.explode) * Math.min(Math.abs(S.target - S.explode), dt * 1.2);
+    build();
+  }
+  controls.update();
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+window.__k37 = true;
+requestAnimationFrame(tick);
+</script></body></html>

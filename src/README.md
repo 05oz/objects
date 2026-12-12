@@ -285,6 +285,67 @@ of where P_L sits and of the odds (11.8 to 13.5 MB each; `syndromes_sheet.png` s
 `syndromes.md` are not shipped. The page `syndromes.html` loads nothing; `doubling.html` loads three.js r180 from
 cdn.jsdelivr.net.
 
+## `k37.py` and `k37_check.py`
+
+Written on 2026-12-09 and 2026-12-10 by Claude Opus 5.5, at the author's direction, from version 1.2 of the record
+R₆(C₄) ≥ 37 (`doi:10.5281/zenodo.25110422`) before its release. No human has reviewed them; on 2026-12-10 a separate
+Claude Opus instance, which wrote none of the piece, checked them with programs of its own, and the corrections it
+asked for were made after that check. `k37.py` reads the folder of the record given with `--record`. It checks
+`SHA256SUMS` and `K36_6col.txt` against the SHA-256 written into the script and every file of the record against
+`SHA256SUMS`, reads the colouring from `K36_6col.txt` and the six sets from section 2 of `NOTE.md`, and stops unless
+the colour of an edge depends only on the sum of its ends and the classes are those six sets. Everything else it
+computes from the definitions in the note, and its own checks stop it before anything is drawn. It writes `k37.txt`,
+the checks and numbers it printed, with the SHA-256 of each file it wrote.
+
+`k37_check.py` is the self-check. Written apart from `k37.py`, importing nothing from it and using only Python's
+standard library, it recomputes from the record what the piece shows: the classes, every admissible set of each,
+the 8 selections of 24 edges at w, the twelve vertices left and their 242 cycles, the 1,728 Sidon sets of six
+elements (grown by their differences), the 9,072 partitions (as exact covers), the 55 orbits, and the most edges
+at w for every one of the 9,072 by a search of its own. It compares all of it with the build's data; reads
+`k37_census.png` and compares every one of its pixel rows with the rows it expects from its own numbers; fills the
+words of the film again; runs the page's math under node (`k37_page_check.mjs`) and compares that too; checks the
+files the build wrote against the SHA-256 it printed, with their sizes; and runs the record's own `check_k36.py`
+and `check_extension.py`, which must print PASS. It reads no pixel of the still or of the film: for those it checks
+the data they are drawn from and the hashes. It prints PASS or FAIL for each check and ends with exit status 1 if
+one failed. `../pieces/k37_check.txt` is its output.
+
+The page `../pieces/k37.html` is not written by a script: Claude Opus 5.5 wrote it as it stands, on the same dates.
+It carries the six sets of the note and computes the rest in the browser: the colouring, its largest selections, the
+vertices left and their cycles and, on request, the 1,728 Sidon sets, the 9,072 partitions, their orbits and the
+most edges at w for each, which under node took about a second on the M4 laptop.
+
+| piece | computed from the release | chosen for the drawing |
+| --- | --- | --- |
+| `k37` | the six classes and the colour of each edge, from `K36_6col.txt`, checked against `NOTE.md`; for an added vertex w, every admissible set of each class (the largest have 4 elements), the 8 selections of 24 edges, the twelve vertices left and the 242 cycles w, a, z, b that an edge to them would close | the order of the colours (by least element) and their hues; the heights of the layers; the camera; which selection is drawn (the first); the light, the blur, the glow and the depth fade |
+| `k37_census` | the 9,072 partitions into Sidon sets, their 55 orbits under P ↦ uP + 2t, and for each partition the most edges at w and a selection that reaches it, carried from the first of its orbit by the map x ↦ ux + t | the order (by the most edges, then by orbit, then by u and t); the colours carried along an orbit; 18 columns of 504 rows, cells of 6 pixels, the gaps, the margin and the white marks at the first row and where a band begins |
+| `k37.mp4` | the same, and its words, filled from those numbers | the timing; the dashed mirror line of each sum; the glyphs of the census; the font |
+| `k37.html` | the same, in the browser, from the six sets of the note | the bloom, the line widths and the controls |
+
+### Redrawing
+
+The build needs numpy, ffmpeg, and ImageMagick for the words of the film, drawn with the font file named by
+`K37_FONT` (by default macOS's Arial Unicode); the self-check needs node and ffprobe. With the folder of the record
+at `$RECORD`, from the folder above this one:
+
+```
+python3 -I src/k37.py --record $RECORD --out run/pieces --data run/data
+cp pieces/k37.html run/pieces/
+python3 -I src/k37_check.py --record $RECORD --piece run --no-texts
+```
+
+`k37.py` writes `k37.png` (3,600 pixels square), `k37_census.png` (4,308 × 3,104), `k37.mp4` (1,920 × 1,080, 68 s),
+`k37.txt` and `k37_data.json`; on the M4 laptop, beside a second run, the run took 16.5 minutes and a peak memory
+footprint of 3.1 GB, nearly all of the time the film (`--no-film` skips it). That second run, from another folder,
+wrote the same bytes in all five files. The self-check took 87 s. `--no-texts` skips its checks of the caption, the
+README entry and the provenance notes, which sat beside `pieces/` in the staging folder of the piece; the shipped
+`k37_check.txt` comes from there, run without it, and the commands above, run on the second run's folder, passed
+as well.
+
+`../pieces/k37_census.png`, `k37.txt` and `k37_check.txt` are the scripts' own output, and `k37.html` is the page as
+written. `k37.png` is the still at half size and `k37.mp4` the film re-encoded 1,280 pixels wide, at which its words
+still read; the commands are those for `floor` above, with `scale=1280:-2` for the film. `k37_data.json` is not
+shipped. The page loads three.js r180 from cdn.jsdelivr.net.
+
 ## What does not ship here
 
 Generators and searchers stay in the program. What is published is the certificate, the checker

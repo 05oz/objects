@@ -14,15 +14,61 @@ Part K's piece is a second exception: the decoder it draws is Tomita and Svore's
 error models made with Stim. What Part K certified about it, for those models, is its exact logical error probability,
 its circuit distance and the number of its uncorrectable fault sets of every weight.
 
-The pieces from Parts A, R, P, O, K and F also contain choices (colours, cameras, spacing, a route); `src/README.md`
-lists what was computed and what was chosen.
+The pieces from Parts A, R, P, O, K and F, and the piece from the record R₆(C₄) ≥ 37, also contain choices (colours,
+cameras, spacing, a route, an order); `src/README.md` lists what was computed and what was chosen.
 
-The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify); the program is
-[halfounce.io](https://halfounce.io).
+The mathematics is at [github.com/05oz/certify](https://github.com/05oz/certify), and that of R₆(C₄) ≥ 37 in its
+record on Zenodo; the program is [halfounce.io](https://halfounce.io).
 
 GitHub shows the `.html` pages here as code. GitHub Pages also serves this repository at
 [05oz.github.io/objects](https://05oz.github.io/objects/), where the pages run and the films play. Clicking the
 still of a piece that has a live page opens it there.
+
+---
+
+## Four to a colour
+
+[![k37](pieces/k37.png)](https://05oz.github.io/objects/pieces/k37.html)
+
+The colouring of K₃₆ in version 1.2 of the record R₆(C₄) ≥ 37, with its colours lifted apart: vertex x of ℤ₃₆ at angle
+10x degrees, the edge {x, y} in the colour of the class of the note that holds x + y mod 36, and each of the six
+colours, 104 or 106 of the 630 edges, on a layer of its own. The white point on the axis is an added vertex w. Section
+8 of the note, new in version 1.2, shows that the vertices joined to w in one colour may have no other common
+neighbour in that colour, or the edges would close a 4-cycle, and that for ℤ₃₆ at most 5 can be joined in each colour
+(its proof) and at most 4 (its program, `check_extension.py`), so at most 24 of the 36 edges at w can be coloured; as
+the other three abelian groups of order 36 have no such colouring, by the same program, no sum-colouring of K₃₆ over
+an abelian group of order 36 with six colours and no monochromatic 4-cycle takes a 37th vertex. The still draws that
+many: 24 of the 36, four in each colour, which this colouring allows in 8 ways; the first is drawn, the four of each
+colour joined as a quadrilateral in its layer. The white posts are the twelve vertices left, 4, 11, 12, 14, 15, 17,
+22, 29, 30, 32, 33, 35, and for each of them and each colour the script finds a 4-cycle w, a, z, b that the edge to w
+would close. The census gives every partition of ℤ₃₆ into six of its 1,728 Sidon sets of six elements a row of 36
+cells, vertex x in cell x, in the colour of its edge to w in a largest selection, or black when left: 9,072 rows, in
+18 columns of 504. Of these, 3,132 reach 24, 3,348 reach 23, 2,376 reach 22 and 216 reach 21, in that order, each band
+from one white mark to the next, the record's colouring first. Within a band the orbits follow one another, 55 orbits
+in all (the map x ↦ ux + t of the vertices, u a unit, carries the colouring of a partition P to that of uP + 2t), and
+within an orbit the rows follow the maps by u and then t, so that where the stripes run down to the right each row is
+the row above turned by 10 degrees. The bound 5 comes from the note's proof, and the bound 4, the 1,728 Sidon sets and
+the 9,072 partitions from its program; the note names the 55 orbits in its account of an earlier computation that is
+not part of the record. That 24 is reached for the record's colouring, the 8 ways, the twelve left with their cycles,
+the orbits and the counts 3,132, 3,348, 2,376 and 216 are this script's computation and are not part of the release.
+Colouring an edge by the sum of its ends is used by Chung and Graham (J. Combin. Theory Ser. B 18 (1975), proof of
+Theorem 3), and Ling gives the lemma, that a partition into Sidon sets leaves no 4-cycle in one colour, for any
+abelian group (Ars Combin. 67 (2003), Theorem 3.1); the note does not say where the rule first appears. Partitions of
+cyclic groups into Sidon sets are the subject of Delgado, Montejano, Ruiz and Trujillo (Procedia Computer Science 223
+(2023) 267-274), as the note says. The colouring, the programs and the note, with section 8 and its proof, were
+produced with Claude (Anthropic), directed by the author; the note claims no difficulty for finding the partition, no
+human referee has read it, and section 8 is not formalised in Lean. All 9,072:
+[`pieces/k37_census.png`](pieces/k37_census.png) · film, 68 s, from one sum at a time to the census:
+[`k37.mp4`](https://05oz.github.io/objects/pieces/k37.mp4) · live in a browser (loads three.js from cdn.jsdelivr.net):
+[05oz.github.io/objects/pieces/k37.html](https://05oz.github.io/objects/pieces/k37.html), which carries only the six
+sets of the note, computes the rest itself, shows the 4-cycles at any vertex left, and on request counts all 9,072 and
+shows any of them · the checks and numbers its run printed: [`pieces/k37.txt`](pieces/k37.txt) · the self-check:
+[`pieces/k37_check.txt`](pieces/k37_check.txt)
+
+Source: [`src/k37.py`](src/k37.py) · [`src/k37_check.py`](src/k37_check.py) ·
+[`src/k37_page_check.mjs`](src/k37_page_check.mjs)
+
+`doi:10.5281/zenodo.25110422`
 
 ---
 
@@ -401,7 +447,8 @@ Source: [`pieces/circulant_k63.svg`](pieces/circulant_k63.svg)
 
 Images: CC BY 4.0, full text in [`LICENSE-CC-BY-4.0.txt`](LICENSE-CC-BY-4.0.txt) — use them,
 credit *Half Ounce Research* and the DOI recorded with the piece. The films, the `.html` pages,
-`pieces/monodromy-checks.txt` and `pieces/doubling.txt` in `pieces/` are under the same licence.
+`pieces/monodromy-checks.txt`, `pieces/doubling.txt`, `pieces/k37.txt` and `pieces/k37_check.txt` in `pieces/` are
+under the same licence.
 Source code in `src/`: Apache-2.0, full text in
 [`LICENSE-Apache-2.0.txt`](LICENSE-Apache-2.0.txt). The JavaScript inside the `.html` pages and in
 `pieces/sheets/check.js` is also under Apache-2.0, like the code in `src/`. The pages that use three.js (MIT)

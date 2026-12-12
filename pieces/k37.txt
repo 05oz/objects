@@ -1,0 +1,26 @@
+k37.py: Four to a colour, from version 1.2 of the record R_6(C_4) >= 37
+record file K36_6col.txt                sha256 c08a0724e727d8b7376b5a7cf184a0d71d42741245d6071ce2611b59427a69d4
+record file LEAN-NOTES.md               sha256 8f6410c3d56610a3268395870d57683dfa801fa12fa6dff47afda7de942c3310
+record file NOTE.md                     sha256 3d40ca729f4653b00eaaf4d803d53f573338e4920759fae5ba9771540ff32eef
+record file NOTE.pdf                    sha256 6863f121d6525068d39bca5d23dffa29a6c1233b34296a19d4a64f3977f8a48b
+record file README.md                   sha256 7acf5e86c00de2486b7de8b2a56bc2df3da09f0115050a7fbf6782874857ee8f
+record file SHA256SUMS                  sha256 580920ba95300a6bb71b7fb05bd00ed455e4081e6ba5164a3ed0e6da707763e2
+record file SWEEP-RECORD.md             sha256 e7514df6c6ea87c30f043aa573e279a0596710e1fd368ad14df3dfe42eec9263
+record file SidonPartition.lean         sha256 bd97322bf061a6e6ad965a8f088dafcfddab80e78f92d0790c6100b4f6b906fa
+record file SidonPartitionAxioms.lean   sha256 1a5e0292befd0dc71cebc5f0164ba6dd945e68e95a1b30b41673b5914008711a
+record file check_extension.py          sha256 0730b247046137c21d6237e59a82cfe0ba1544dae815f6923e84a0465ed07c98
+record file check_k36.py                sha256 bb6dd2248818cd97fafe2a455ccce66786f5426d38beb61ae71f3054063583c2
+classes of K36_6col.txt, by the colour of the edges with each sum: the six sets of NOTE.md, section 2: ok
+630 edges; per colour, in drawing order (S_0, S_1, S_3, S_5, S_2, S_4): 104, 106, 104, 106, 104, 106; in each colour two vertices have at most one common neighbour, so no 4-cycle has one colour: ok
+record colouring: at most 24 of the 36 edges at an added vertex w can be coloured, in 8 ways; the first, in drawing order: {3, 6, 21, 24} {2, 9, 20, 27} {5, 7, 23, 25} {10, 13, 28, 31} {0, 8, 18, 26} {1, 16, 19, 34}; left: 4, 11, 12, 14, 15, 17, 22, 29, 30, 32, 33, 35; each of the 12 left closes a 4-cycle in each of the 6 colours (242 cycles in all)
+Sidon sets of six elements of Z_36: 1728 (288 contain 0); cap(S) = 4 for every one; admissible 4-sets per set: 1 for 432, 2 for 216, 3 for 648, 4 for 216, 7 for 216
+partitions of Z_36 into six Sidon sets: 9072
+orbits of the partitions under P -> uP + 2t (u a unit): 55, of sizes 31 x 216, 20 x 108, 2 x 72, 2 x 36
+most edges at an added vertex that can be coloured, over all 9072 colourings: 24 for 3,132, 23 for 3,348, 22 for 2,376, 21 for 216
+each of the 9072 glyphs: a selection of that size, admissible class by class: ok
+census order: 9072 glyphs, the record's colouring first; in the film 108 to a row, in the still 18 columns of 504 rows
+wrote k37_data.json    sha256 2b913e11e0d373a8c038b31db260e38c70213efac1ddf439e63e689ad46c356a
+wrote k37.png          sha256 9a3783832c5f0019b4645981467ad32d3693dd02875a0dd10ff9f61caf03b475
+wrote k37_census.png   sha256 bf076b4e6c20a435b1db71436fa4f0fa35e8812e9691b822eb3797db0bfc5de1
+wrote k37.mp4          sha256 d62cd6c066ddc639d47512ae546827e4b73df2a33cb16ed6735412aceed312c2
+PASS
